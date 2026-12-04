@@ -201,15 +201,17 @@ export class TestSuiteUI {
     private toggleHidden() {
         const newHidden = !this.testSuite.isHidden
         this.testSuite.isHidden = newHidden
+        this.editor.setDirty("Test suite visibility changed")
         this.updateHiddenButtons(newHidden)
     }
 
     private editName(e: Event) {
         const newName = this.runNewNamePrompt(e, S.Tests.EnterNewTestSuiteName, this.testSuite.name ?? "")
         if (newName !== undefined) {
-            const nonEmptyName = newName.trim() === "" ? S.Tests.DefaultTestSuiteName : newName
-            this.testSuite.name = nonEmptyName
-            this.testSuiteNameSpan.textContent = nonEmptyName
+            const newValue = newName.trim() === "" ? undefined : newName
+            this.testSuite.name = newValue
+            this.testSuiteNameSpan.textContent = newValue ?? S.Tests.DefaultTestSuiteName
+            this.editor.setDirty("Test suite renamed")
         }
     }
 
@@ -252,6 +254,7 @@ export class TestSuiteUI {
             if (newName !== undefined && newName.trim().length > 0) {
                 testCase.name = newName
                 nameSpan.textContent = newName
+                this.editor.setDirty("Test case renamed")
             }
         })
         deleteButton.addEventListener("click", e => {
