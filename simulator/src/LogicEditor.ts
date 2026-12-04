@@ -3020,6 +3020,7 @@ export class LogicEditor extends HTMLElement implements DrawableParent {
 
     public static getGraphics(canvas: HTMLCanvasElement): GraphicsRendering {
         const g = canvas.getContext("2d")! as GraphicsRendering
+        // eslint-disable-next-line no-restricted-syntax
         g.createPath = (path?: Path2D | string) => new Path2D(path)
         g.group = (__className, f) => f()
         return g

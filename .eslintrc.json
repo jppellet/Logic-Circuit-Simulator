@@ -65,6 +65,10 @@
             {
                 "selector": "MemberExpression[property.name='textBaseline']",
                 "message": "Use strokeTextVAlign/fillTextVAlign instead"
+            },
+            {
+                "selector": "NewExpression[callee.name='Path2D']",
+                "message": "Do not construct Path2D directly, use g.createPath() instead"
             }
         ]
     }

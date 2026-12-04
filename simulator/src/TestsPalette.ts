@@ -134,6 +134,8 @@ export class TestSuiteUI {
 
     public readonly rootElem: HTMLDivElement
     private readonly header: HTMLDivElement
+    private readonly testSuiteNameSpan: HTMLSpanElement
+    private readonly setNameButton: HTMLSpanElement
     private readonly setHiddenTrueButton: HTMLSpanElement
     private readonly setHiddenFalseButton: HTMLSpanElement
     private readonly runTestCasesButton: HTMLSpanElement
@@ -151,14 +153,17 @@ export class TestSuiteUI {
 
         this.htmlResults = testSuite.testCases.map(tc => this.makeTestCaseUI(tc))
 
-        const makeVisibilityButton = (elem: HTMLElement, titleStr: string) => {
+        const makeIconButton = (elem: HTMLElement, titleStr: string) => {
             return span(cls("testcase-change-button"), style("cursor: pointer; margin-left: 10px;"),
                 title(titleStr), elem
             ).render()
         }
 
-        this.setHiddenTrueButton = makeVisibilityButton(makeIcon("eye"), s.TestSuiteShownClickToHide)
-        this.setHiddenFalseButton = makeVisibilityButton(makeIcon("eyecrossed"), s.TestSuiteHiddenClickToShow)
+        this.setNameButton = makeIconButton(makeIcon("pen"), s.EditTestSuiteName)
+        this.setNameButton.addEventListener("click", this.editName.bind(this))
+
+        this.setHiddenTrueButton = makeIconButton(makeIcon("eye"), s.TestSuiteShownClickToHide)
+        this.setHiddenFalseButton = makeIconButton(makeIcon("eyecrossed"), s.TestSuiteHiddenClickToShow)
         this.setHiddenTrueButton.addEventListener("click", this.toggleHidden.bind(this))
         this.setHiddenFalseButton.addEventListener("click", this.toggleHidden.bind(this))
 
@@ -170,9 +175,12 @@ export class TestSuiteUI {
 
         this.runTestCasesButton.addEventListener("click", () => this.runTestCases())
 
+        this.testSuiteNameSpan = span(style("flex: auto"), testSuite.name ?? s.DefaultTestSuiteName).render()
+
         this.header =
             div(cls("test-suite test-disclosable expanded"), style("display: flex"),
-                span(style("flex: auto"), testSuite.name ?? s.DefaultTestSuiteName),
+                this.testSuiteNameSpan,
+                this.setNameButton,
                 this.setHiddenTrueButton, this.setHiddenFalseButton,
                 this.runTestCasesButton
             ).render()
@@ -194,6 +202,15 @@ export class TestSuiteUI {
         const newHidden = !this.testSuite.isHidden
         this.testSuite.isHidden = newHidden
         this.updateHiddenButtons(newHidden)
+    }
+
+    private editName(e: Event) {
+        const newName = this.runNewNamePrompt(e, S.Tests.EnterNewTestSuiteName, this.testSuite.name ?? "")
+        if (newName !== undefined) {
+            const nonEmptyName = newName.trim() === "" ? S.Tests.DefaultTestSuiteName : newName
+            this.testSuite.name = nonEmptyName
+            this.testSuiteNameSpan.textContent = nonEmptyName
+        }
     }
 
     private updateHiddenButtons(isHidden: boolean) {
@@ -231,18 +248,11 @@ export class TestSuiteUI {
         const container = div(cls("testcase wait"), line, details).render()
 
         editButton.addEventListener("click", e => {
-            e.stopPropagation()
-            if (!UIPermissions.canModifyTestCases(this.editor)) {
-                // button should be hidden anyway
-                window.alert(S.Messages.NoPermission)
-                return
+            const newName = this.runNewNamePrompt(e, s.EnterNewTestCaseName, testCase.name ?? "")
+            if (newName !== undefined && newName.trim().length > 0) {
+                testCase.name = newName
+                nameSpan.textContent = newName
             }
-            const newName = window.prompt(s.EnterNewTestCaseName, testCase.name ?? "")
-            if (newName === null || newName.length === 0) {
-                return
-            }
-            testCase.name = newName
-            nameSpan.textContent = newName
         })
         deleteButton.addEventListener("click", e => {
             if (!UIPermissions.canModifyTestCases(this.editor)) {
@@ -265,6 +275,20 @@ export class TestSuiteUI {
         this._expanded = this.header.classList.toggle("expanded", expanded)
         setVisible(this.content, this._expanded)
         this.palette.updateMaxHeight()
+    }
+
+    private runNewNamePrompt(e: Event, prompt: string, currentValue: string): string | undefined {
+        e.stopPropagation()
+        if (!UIPermissions.canModifyTestCases(this.editor)) {
+            // button should be hidden anyway
+            window.alert(S.Messages.NoPermission)
+            return undefined
+        }
+        const newName = window.prompt(prompt, currentValue)
+        if (newName === null || newName === currentValue) {
+            return undefined
+        }
+        return newName
     }
 
     public async runTestCases(options?: TestSuiteRunOptions): Promise<TestSuiteResults | undefined> {

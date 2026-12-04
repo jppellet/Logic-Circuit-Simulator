@@ -204,9 +204,11 @@ const Strings_fr = {
         RunTestSuite: "Exécuter les tests",
         DeleteTestCase: "Supprimer ce test",
         EditTestCaseName: "Renommer ce test",
+        EditTestSuiteName: "Renommer cette série de tests",
         TestSuiteShownClickToHide: "Tests visibles (cliquez pour cacher)",
         TestSuiteHiddenClickToShow: "Tests cachés (cliquez pour montrer)",
         EnterNewTestCaseName: "Entrez le nouveau nom du test:",
+        EnterNewTestSuiteName: "Entrez le nouveau nom de la série de tests:",
         ComponentUsedInTestSuite: template("Ce composant est utilisé dans des tests. Voulez-vous vraiment le supprimer? Les tests seront conservés, mais ne fonctionneront pas tant qu’un autre composant avec cette référence (“${ref}”) ne sera pas ajouté au circuit."),
     },
     TopBar: {
@@ -1112,9 +1114,11 @@ const Strings_en: Strings = {
         RunTestSuite: "Run test suite",
         DeleteTestCase: "Delete this test case",
         EditTestCaseName: "Rename this test case",
+        EditTestSuiteName: "Rename this test suite",
         TestSuiteShownClickToHide: "Test suite visible (click to hide)",
         TestSuiteHiddenClickToShow: "Test suite hidden (click to show)",
         EnterNewTestCaseName: "Enter the new name for this test case:",
+        EnterNewTestSuiteName: "Enter the new name for this test suite:",
         ComponentUsedInTestSuite: template("This component is used in test suites. Do you really want to delete it? The tests will be kept, but won’t work until another component with this reference (“${ref}”) is added to the circuit."),
     },
     TopBar: {
