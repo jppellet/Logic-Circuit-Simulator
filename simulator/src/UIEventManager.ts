@@ -1064,14 +1064,35 @@ export class UIEventManager {
         title.addEventListener('pointermove', (e) => {
             if (!isDragging) { return }
 
-            // Calculate the movement
+            const palette = title.parentElement!
+            const canvas = this.editor.html.mainCanvas
             const deltaX = e.clientX - startX
             const deltaY = e.clientY - startY
 
-            // Update top and right based on movement
-            const parent = title.parentElement!
-            parent.style.top = `${startTop + deltaY}px`
-            parent.style.right = `${startRight - deltaX}px`
+            // Apply new positions without constraints
+            let newTop = startTop + deltaY
+            let newRight = startRight - deltaX
+            palette.style.top = `${newTop}px`
+            palette.style.right = `${newRight}px`
+
+            // Adjust if title bar is outside canvas bounds
+            const canvasRect = canvas.getBoundingClientRect()
+            const titleRect = title.getBoundingClientRect()
+            if (titleRect.bottom > canvasRect.bottom) {
+                newTop -= (titleRect.bottom - canvasRect.bottom)
+            }
+            if (titleRect.top < canvasRect.top) {
+                newTop -= (titleRect.top - canvasRect.top)
+            }
+            if (titleRect.right > canvasRect.right) {
+                newRight += (titleRect.right - canvasRect.right)
+            }
+            if (titleRect.left < canvasRect.left) {
+                newRight += (titleRect.left - canvasRect.left)
+            }
+
+            palette.style.top = `${newTop}px`
+            palette.style.right = `${newRight}px`
         })
 
         title.addEventListener('pointerup', () => {
