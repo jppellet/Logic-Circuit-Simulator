@@ -112,9 +112,9 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
 
         this.doDrawDefault(g, ctx, {
             background,
-            skipLabels: true,
+            skipNodeLabels: true,
             componentName: [this._name, true, value],
-            drawLabels: (ctx, { width, height }) => {
+            drawInsideText: (ctx, { width, height }) => {
                 const isVertical = Orientation.isVertical(this.orient)
                 const backColorComps = colorCompsRGB(background)
                 const textColor = ColorString(backColorComps[0] + backColorComps[1] + backColorComps[2] > 3 * 127 ? 0 : 0xFF)

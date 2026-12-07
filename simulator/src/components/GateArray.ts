@@ -105,7 +105,7 @@ export class GateArray extends ParametrizedComponentBase<GateArrayRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            skipLabels: true,
+            skipNodeLabels: true,
             drawInside: ({ left, right }) => {
                 if (this._showAsUnknown) {
                     ctx.inNonTransformedFrame(() => {

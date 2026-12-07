@@ -73,7 +73,7 @@ export class Comparator extends ComponentBase<ComparatorRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            drawLabels: () => {
+            drawInsideText: () => {
                 g.fillStyle = COLOR_COMPONENT_BORDER
                 g.font = "bold 11px sans-serif"
                 g.textAlign = "center"

@@ -99,7 +99,7 @@ export class ControlledInverter extends ParametrizedComponentBase<ControlledInve
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            skipLabels: true,
+            skipNodeLabels: true,
             drawInside: ({ top, bottom, left, right }) => {
                 const invert = this.inputs.S.value
 

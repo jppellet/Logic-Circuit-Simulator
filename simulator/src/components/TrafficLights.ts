@@ -67,7 +67,7 @@ export class TrafficLights extends ParametrizedComponentBase<TrafficLightsRepr> 
     }
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
-        super.doDrawDefault(g, ctx, { skipLabels: true })
+        super.doDrawDefault(g, ctx, { skipNodeLabels: true })
 
         const [r_, o_, g_] = this.value
         const { left, top, width, height } = this.bounds()

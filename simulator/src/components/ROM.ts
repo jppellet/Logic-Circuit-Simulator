@@ -178,57 +178,58 @@ export abstract class ROMRAMBase<TRepr extends ROMRAMRepr> extends ParametrizedC
     protected abstract get moduleName(): string
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
-        this.doDrawDefault(g, ctx, (ctx, { width, height }) => {
+        this.doDrawDefault(g, ctx, {
+            drawInsideText: (ctx, { width, height }) => {
+                const mem = this.value.mem
+                const addr = this.currentAddress()
+                let contentBottom, labelCenter
 
-            const mem = this.value.mem
-            const addr = this.currentAddress()
-            let contentBottom, labelCenter
-
-            if (!this._showContent || !this.canShowContent() || this.parent.editor.options.hideMemoryContent) {
-                g.font = `bold 18px sans-serif`
-                g.fillStyle = COLOR_COMPONENT_BORDER
-                g.textAlign = "center"
-                fillTextVAlign(g, TextVAlign.middle, this.moduleName, this.posX, this.posY - 6)
-                g.font = `11px sans-serif`
-                const numWordsStr = this.numWords >= 1024 ? `${this.numWords / 1024}k` : this.numWords.toString()
-                fillTextVAlign(g, TextVAlign.middle, `${numWordsStr} × ${this.numDataBits} bits`, this.posX, this.posY + 12)
-                labelCenter = this.posX
-                contentBottom = this.posY + 25
-            } else {
-                const isVertical = Orientation.isVertical(this.orient)
-                const canUseTwoCols = isVertical
-                const addressedContentHeight = this._displayRadix !== undefined ? 12 : 0
-                const contentCenterY = this.posY - addressedContentHeight / 2
-                const [availWidth, availHeight] = !isVertical
-                    ? [width - 42, height - 30 - addressedContentHeight]
-                    : [height - 66, width - 30 - addressedContentHeight]
-                const arrowWidth = 10
-
-                let useTwoCols = false
-                let cellHeight = Math.floor((availHeight - addressedContentHeight) * 2 / this.numWords) / 2
-                if (cellHeight <= 2 && canUseTwoCols) {
-                    useTwoCols = true
-                    cellHeight = Math.floor((availHeight - addressedContentHeight) * 4 / this.numWords) / 2
-                }
-                if (!useTwoCols) {
-                    const cellWidth = Math.floor((availWidth - arrowWidth) * 2 / this.numDataBits) / 2
-                    labelCenter = this.posX + 3
-                    contentBottom = drawMemoryCells(g, mem, this.numDataBits, addr, 0, this.numWords, labelCenter, contentCenterY, cellWidth, cellHeight)
-                } else {
-                    const cellWidth = Math.floor((availWidth / 2 - 2 * arrowWidth) * 2 / this.numDataBits) / 2
+                if (!this._showContent || !this.canShowContent() || this.parent.editor.options.hideMemoryContent) {
+                    g.font = `bold 18px sans-serif`
+                    g.fillStyle = COLOR_COMPONENT_BORDER
+                    g.textAlign = "center"
+                    fillTextVAlign(g, TextVAlign.middle, this.moduleName, this.posX, this.posY - 6)
+                    g.font = `11px sans-serif`
+                    const numWordsStr = this.numWords >= 1024 ? `${this.numWords / 1024}k` : this.numWords.toString()
+                    fillTextVAlign(g, TextVAlign.middle, `${numWordsStr} × ${this.numDataBits} bits`, this.posX, this.posY + 12)
                     labelCenter = this.posX
-                    contentBottom = drawMemoryCells(g, mem, this.numDataBits, addr, 0, this.numWords / 2, this.posX + 2 - 38, contentCenterY, cellWidth, cellHeight)
-                    drawMemoryCells(g, mem, this.numDataBits, addr, this.numWords / 2, this.numWords, this.posX + 2 + 38, contentCenterY, cellWidth, cellHeight)
-                }
-            }
+                    contentBottom = this.posY + 25
+                } else {
+                    const isVertical = Orientation.isVertical(this.orient)
+                    const canUseTwoCols = isVertical
+                    const addressedContentHeight = this._displayRadix !== undefined ? 12 : 0
+                    const contentCenterY = this.posY - addressedContentHeight / 2
+                    const [availWidth, availHeight] = !isVertical
+                        ? [width - 42, height - 30 - addressedContentHeight]
+                        : [height - 66, width - 30 - addressedContentHeight]
+                    const arrowWidth = 10
 
-            if (this._displayRadix !== undefined) {
-                const word = isUnknown(addr) ? Unknown : displayValuesFromArray(mem[addr], false)[1]
-                const repr = formatWithRadix(word, this._displayRadix, this.numDataBits, true)
-                g.fillStyle = COLOR_COMPONENT_BORDER
-                g.textAlign = "center"
-                fillTextVAlign(g, TextVAlign.top, `${repr}`, labelCenter, contentBottom + 3)
-            }
+                    let useTwoCols = false
+                    let cellHeight = Math.floor((availHeight - addressedContentHeight) * 2 / this.numWords) / 2
+                    if (cellHeight <= 2 && canUseTwoCols) {
+                        useTwoCols = true
+                        cellHeight = Math.floor((availHeight - addressedContentHeight) * 4 / this.numWords) / 2
+                    }
+                    if (!useTwoCols) {
+                        const cellWidth = Math.floor((availWidth - arrowWidth) * 2 / this.numDataBits) / 2
+                        labelCenter = this.posX + 3
+                        contentBottom = drawMemoryCells(g, mem, this.numDataBits, addr, 0, this.numWords, labelCenter, contentCenterY, cellWidth, cellHeight)
+                    } else {
+                        const cellWidth = Math.floor((availWidth / 2 - 2 * arrowWidth) * 2 / this.numDataBits) / 2
+                        labelCenter = this.posX
+                        contentBottom = drawMemoryCells(g, mem, this.numDataBits, addr, 0, this.numWords / 2, this.posX + 2 - 38, contentCenterY, cellWidth, cellHeight)
+                        drawMemoryCells(g, mem, this.numDataBits, addr, this.numWords / 2, this.numWords, this.posX + 2 + 38, contentCenterY, cellWidth, cellHeight)
+                    }
+                }
+
+                if (this._displayRadix !== undefined) {
+                    const word = isUnknown(addr) ? Unknown : displayValuesFromArray(mem[addr], false)[1]
+                    const repr = formatWithRadix(word, this._displayRadix, this.numDataBits, true)
+                    g.fillStyle = COLOR_COMPONENT_BORDER
+                    g.textAlign = "center"
+                    fillTextVAlign(g, TextVAlign.top, `${repr}`, labelCenter, contentBottom + 3)
+                }
+            },
         })
     }
 

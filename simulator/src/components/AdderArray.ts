@@ -99,7 +99,7 @@ export class AdderArray extends ParametrizedComponentBase<AdderArrayRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            drawLabels: (ctx) => {
+            drawInsideText: (ctx) => {
                 g.font = `bold 25px sans-serif`
                 g.fillStyle = COLOR_COMPONENT_BORDER
                 g.textAlign = "center"

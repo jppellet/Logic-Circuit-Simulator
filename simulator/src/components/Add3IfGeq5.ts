@@ -64,7 +64,7 @@ export class Add3IfGeq5 extends ComponentBase<Add3IfGeq5Repr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            drawLabels: () => {
+            drawInsideText: () => {
                 g.fillStyle = COLOR_COMPONENT_BORDER
                 g.textAlign = "center"
                 g.font = "bold 26px sans-serif"

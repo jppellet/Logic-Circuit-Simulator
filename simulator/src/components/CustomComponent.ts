@@ -8,7 +8,7 @@ import { SVGRenderingContext } from "../SVGRenderingContext"
 import { Serialization } from "../Serialization"
 import { TestSuites } from "../TestSuite"
 import { UIPermissions } from "../UIPermissions"
-import { COLOR_COMPONENT_BORDER, TextVAlign, fillTextVAlign } from "../drawutils"
+import { COLOR_COMPONENT_BORDER, GRID_STEP, TextVAlign, fillTextVAlign, useCompact } from "../drawutils"
 import { b, div, mods, span, tooltipContent } from "../htmlgen"
 import { S } from "../strings"
 import { ArrayFillUsing, ArrayFillWith, InteractionResult, LogicValue, Orientation, Orientations, ParentType, isArray, isString, typeOrUndefined, validateJson } from "../utils"
@@ -22,10 +22,12 @@ type CustomComponentNodeSpec = {
     isIn: boolean,
     id: string,
     name: string,
-    orient: Orientation,
+    side: Orientation,
     numBits: number,
+    gridSpan: number,
     sourcePos: [number, number],
     sourceRepr: Record<string, unknown>,
+    gridCoord: number,
 }
 
 // How custom components are identied in their type
@@ -37,6 +39,10 @@ export const CustomComponentImageHeight = 34
 export const CustomComponentDefRepr = t.type({
     id: t.string,
     caption: t.string,
+    width: typeOrUndefined(t.number),
+    height: typeOrUndefined(t.number),
+    hideCaption: typeOrUndefined(t.boolean),
+    hideLabels: typeOrUndefined(t.boolean),
     circuit: t.type({
         components: typeOrUndefined(t.record(t.string, t.record(t.string, t.unknown))),
         wires: typeOrUndefined(t.array(Wire.Repr)),
@@ -46,6 +52,91 @@ export const CustomComponentDefRepr = t.type({
 export type CustomComponentDefRepr = t.TypeOf<typeof CustomComponentDefRepr>
 type CircuitRepr = CustomComponentDefRepr["circuit"]
 
+class SideNodeInfo {
+
+    private readonly dim: number
+    private readonly _nodes: CustomComponentNodeSpec[] = []
+    private readonly _actualMarginsPx: number[] = []
+    private _totalGridSpan: number = 0
+
+    public constructor(public readonly side: Orientation) {
+        this.dim = Orientation.isVertical(side) ? 0 : 1
+    }
+
+    public get nodes(): readonly CustomComponentNodeSpec[] {
+        return this._nodes
+    }
+
+    public addNode(spec: CustomComponentNodeSpec) {
+        this._nodes.push(spec)
+    }
+
+    public get totalGridSpan() {
+        return this._totalGridSpan
+    }
+
+    public findPxPerStep() {
+        const wantsBigGap = (node: CustomComponentNodeSpec) => node.numBits > 1 && !useCompact(node.numBits)
+
+        // by default, we want a spacing of 2 grid units between nodes,
+        // except after a non-compact input of several bits
+        const minMargins = []
+        for (let i = 1; i < this._nodes.length; i++) {
+            const prevNode = this._nodes[i - 1]
+            const currNode = this._nodes[i]
+            const minMargin = 2 + Number(wantsBigGap(prevNode)) + Number(wantsBigGap(currNode))
+            minMargins.push(minMargin)
+            const prevEnd = prevNode.sourcePos[this.dim] + (prevNode.gridSpan * GRID_STEP) / 2
+            const currStart = currNode.sourcePos[this.dim] - (currNode.gridSpan * GRID_STEP) / 2
+            const margin = currStart - prevEnd
+            this._actualMarginsPx.push(margin)
+        }
+
+        let minPxPerStep = Infinity
+        for (let i = 0; i < minMargins.length; i++) {
+            const minMarginSteps = minMargins[i]
+            const actualMarginPx = this._actualMarginsPx[i]
+            const pxPerStep = actualMarginPx / minMarginSteps
+            if (pxPerStep < minPxPerStep) {
+                minPxPerStep = pxPerStep
+            }
+        }
+
+        // console.log(`Found pxPerStep ${minPxPerStep} for side ${this.side} with actual margins ${this._actualMarginsPx} and min margins ${minMargins}`)
+        return minPxPerStep
+    }
+
+    public layout(pxPerStep: number) {
+        if (this._nodes.length === 0) {
+            return
+        }
+
+        for (const node of this._nodes) {
+            this._totalGridSpan += node.gridSpan
+        }
+        const marginsSteps = []
+        for (const actualMargin of this._actualMarginsPx) {
+            const marginSteps = Math.round(actualMargin / pxPerStep)
+            this._totalGridSpan += marginSteps
+            marginsSteps.push(marginSteps)
+        }
+
+        let startGridOffset = -this._totalGridSpan / 2
+        for (let i = 0; i < this._nodes.length; i++) {
+            const node = this._nodes[i]
+            node.gridCoord = startGridOffset + node.gridSpan / 2
+            startGridOffset += node.gridSpan + (marginsSteps[i] ?? 0)
+        }
+
+        // console.log(`totalSpan=${this._totalGridSpan}, gridCoords for side ${this.side}:`, this._nodes.map(n => [n.name, n.gridCoord]))
+    }
+}
+
+
+const CustomComponentDefDefaults = {
+    hideCaption: false,
+    hideLabels: false,
+} as const
 
 export class CustomComponentDef {
 
@@ -54,35 +145,25 @@ export class CustomComponentDef {
     public readonly insOuts: CustomComponentNodeSpec[]
     public readonly numInputs: number
     public readonly numOutputs: number
-    private readonly numBySide: Record<Orientation, number> = { n: 0, e: 0, s: 0, w: 0 }
+    private readonly sideNodeInfo: Record<Orientation, SideNodeInfo> = {
+        w: new SideNodeInfo("w"),
+        e: new SideNodeInfo("e"),
+        n: new SideNodeInfo("n"),
+        s: new SideNodeInfo("s"),
+    }
     private _caption: string
-    public gridWidth!: number
-    public gridHeight!: number
-
-    public toJSON(): CustomComponentDefRepr {
-        return {
-            id: this.customId,
-            caption: this._caption,
-            circuit: this.circuit,
-        }
-    }
-
-    public get id() {
-        return CustomComponentPrefix + this.customId
-    }
-
-    public get caption() {
-        return this._caption
-    }
-
-    public doSetCaption(caption: string) {
-        this._caption = caption
-        this.recalcSize()
-    }
+    private _minGridWidth!: number
+    private _minGridHeight!: number
+    public userGridWidth: number | undefined
+    public userGridHeight: number | undefined
+    public hideCaption: boolean
+    public hideLabels: boolean
 
     public constructor(data: CustomComponentDefRepr) {
         this.customId = data.id
         this._caption = data.caption
+        this.userGridWidth = data.width
+        this.userGridHeight = data.height
         this.circuit = data.circuit
 
         this.insOuts = []
@@ -96,12 +177,13 @@ export class CustomComponentDef {
             if (isIn || isOut) {
                 const inOutRepr = repr as InputRepr | OutputRepr
                 const name = isString(inOutRepr.name) ? inOutRepr.name : (isIn ? "In" : "Out")
-                let orient = Orientations.includes(inOutRepr.orient) ? inOutRepr.orient : Orientation.default
-                orient = isIn ? Orientation.invert(orient) : orient
+                const orient = Orientations.includes(inOutRepr.orient) ? inOutRepr.orient : Orientation.default
+                const side = isIn ? Orientation.invert(orient) : orient
                 const numBits = Number(inOutRepr.bits ?? 1)
-                this.numBySide[orient] += numBits
                 const sourcePos = (isArray(inOutRepr.pos) && inOutRepr.pos.length === 2 ? inOutRepr.pos.map(Number) : [0, 0]) as [number, number]
-                this.insOuts.push({ isIn, id, name, orient, numBits, sourcePos, sourceRepr: inOutRepr })
+                const gridSpan = (numBits - 1) * (useCompact(numBits) ? 1 : 2)
+                const nodeSpec: CustomComponentNodeSpec = { isIn, id, name, side, numBits, gridSpan, sourcePos, sourceRepr: inOutRepr, gridCoord: 0 }
+                this.insOuts.push(nodeSpec)
                 delete components[id] // add them back after 2D sorting
                 if (isIn) {
                     totalIn += numBits
@@ -113,20 +195,71 @@ export class CustomComponentDef {
         sortInputsOutputs(this.insOuts)
         for (const spec of this.insOuts) {
             components[spec.id] = spec.sourceRepr
+            this.sideNodeInfo[spec.side].addNode(spec)
         }
+        // keep the two pairs of opposite sides linked
+        const pxPerStepV = Math.min(
+            this.sideNodeInfo.w.findPxPerStep(),
+            this.sideNodeInfo.e.findPxPerStep(),
+        )
+        this.sideNodeInfo.w.layout(pxPerStepV)
+        this.sideNodeInfo.e.layout(pxPerStepV)
+        const pxPerStepH = Math.min(
+            this.sideNodeInfo.n.findPxPerStep(),
+            this.sideNodeInfo.s.findPxPerStep(),
+        )
+        this.sideNodeInfo.n.layout(pxPerStepH)
+        this.sideNodeInfo.s.layout(pxPerStepH)
 
         this.numInputs = totalIn
         this.numOutputs = totalOut
 
-        this.recalcSize()
+        this.updateMinSize()
+
+        this.hideCaption = data.hideCaption ?? CustomComponentDefDefaults.hideCaption
+        this.hideLabels = data.hideLabels ?? CustomComponentDefDefaults.hideLabels
     }
 
-    private recalcSize() {
-        const spacing = 2
-        const margin = 1.5
-        const minSize = 1 * this._caption.length + 2
-        this.gridWidth = Math.ceil(Math.max(minSize, (Math.max(this.numBySide.s, this.numBySide.n) - 1) * spacing + 2 * margin))
-        this.gridHeight = Math.ceil(Math.max(minSize, (Math.max(this.numBySide.e, this.numBySide.w) - 1) * spacing + 2 * margin))
+    private updateMinSize() {
+        const marginStep = 1.5
+        this._minGridWidth = Math.max(4,
+            Math.round(1.25 * this.caption.length) + 2,
+            Math.max(this.sideNodeInfo.n.totalGridSpan, this.sideNodeInfo.s.totalGridSpan) + 2 * marginStep
+        )
+        this._minGridHeight = Math.max(4, Math.max(this.sideNodeInfo.e.totalGridSpan, this.sideNodeInfo.w.totalGridSpan) + 2 * marginStep)
+    }
+
+    public toJSON(): CustomComponentDefRepr {
+        return {
+            id: this.customId,
+            caption: this._caption,
+            width: this.userGridWidth === undefined ? undefined : this.userGridWidth,
+            height: this.userGridHeight === undefined ? undefined : this.userGridHeight,
+            hideCaption: this.hideCaption === CustomComponentDefDefaults.hideCaption ? undefined : this.hideCaption,
+            hideLabels: this.hideLabels === CustomComponentDefDefaults.hideLabels ? undefined : this.hideLabels,
+            circuit: this.circuit,
+        }
+    }
+
+    public get id() {
+        return CustomComponentPrefix + this.customId
+    }
+
+    public get caption() {
+        return this._caption
+    }
+
+    public get minGridWidth() {
+        return this._minGridWidth
+    }
+
+    public get minGridHeight() {
+        return this._minGridHeight
+    }
+
+    public doSetCaption(caption: string) {
+        this._caption = caption
+        this.updateMinSize()
     }
 
     // ComponentMaker interface
@@ -235,44 +368,36 @@ export class CustomComponentDef {
             idPrefix: this.customId,
             button: { imgWidth: 50 },
             valueDefaults: {},
-            size: () => ({ gridWidth: this.gridWidth, gridHeight: this.gridHeight }),
+            size: () => ({
+                gridWidth: Math.max(this._minGridWidth, this.userGridWidth ?? 0),
+                gridHeight: Math.max(this._minGridHeight, this.userGridHeight ?? 0),
+            }),
             makeNodes: ({ gridWidth, gridHeight }) => {
                 const right = gridWidth / 2 + 1
                 const left = -right
                 const bottom = gridHeight / 2 + 1
                 const top = -bottom
-                const starts: Record<Orientation, number> = {
-                    n: this.numBySide.n - 1,
-                    e: -(this.numBySide.e - 1),
-                    s: this.numBySide.s - 1,
-                    w: -(this.numBySide.w - 1),
-                }
-                const counts: Record<Orientation, number> = { n: 0, e: 0, s: 0, w: 0 }
                 const make = (spec: CustomComponentNodeSpec): NodeDesc | NodeGroupDesc<NodeDesc> => {
-                    const { orient, numBits } = spec
+                    const { side, numBits } = spec
                     const [x, y] = (() => {
-                        const f = Orientation.isVertical(orient) ? -1 : 1
-                        const nextPos = starts[orient] + f * (counts[orient] + (numBits - 1) / 2) * 2
-                        switch (orient) {
-                            case "e": return [right, nextPos]
-                            case "w": return [left, nextPos]
-                            case "n": return [nextPos, top]
-                            case "s": return [nextPos, bottom]
+                        switch (side) {
+                            case "e": return [right, spec.gridCoord]
+                            case "w": return [left, spec.gridCoord]
+                            case "n": return [spec.gridCoord, top]
+                            case "s": return [spec.gridCoord, bottom]
                         }
                     })()
-                    counts[orient] += numBits
                     return numBits === 1
-                        ? [x, y, orient]
-                        : Orientation.isVertical(orient)
-                            ? groupHorizontal(orient, x, y, numBits)
-                            : groupVertical(orient, x, y, numBits)
+                        ? [x, y, side]
+                        : Orientation.isVertical(side)
+                            ? groupHorizontal(side, x, y, numBits)
+                            : groupVertical(side, x, y, numBits)
                 }
 
                 const ins: NodeRec<NodeInDesc> = {}
                 const outs: NodeRec<NodeOutDesc> = {}
-                //.sort((a, b) => a.sortIndex - b.sortIndex)
-                // console.log(sortedSpecs)
                 for (const spec of this.insOuts) {
+                    // console.log(`Making node for ${spec.name} (${spec.isIn ? "in" : "out"})`, spec);
                     (spec.isIn ? ins : outs)[spec.name] = make(spec)
                 }
                 return { ins, outs }
@@ -282,7 +407,15 @@ export class CustomComponentDef {
     }
 }
 
-export const CustomComponentRepr = ComponentRepr(true, true)
+export const CustomComponentRepr =
+    t.intersection([
+        ComponentRepr(true, true),
+        t.type({
+            hideCaption: typeOrUndefined(t.boolean),
+            hideLabels: typeOrUndefined(t.boolean),
+        }),
+    ], "CustomComponent")
+
 export type CustomComponentRepr = t.TypeOf<typeof CustomComponentRepr>
 
 
@@ -295,7 +428,10 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
     public get customDef() { return this._customDef }
     public readonly numInputs: number
     public readonly numOutputs: number
-
+    private _hideCaption: boolean | undefined
+    public get hideCaption() { return this._hideCaption ?? this.customDef.hideCaption }
+    private _hideLabels: boolean | undefined
+    public get hideLabels() { return this._hideLabels ?? this.customDef.hideLabels }
 
     /// DrawableParent implementation ///
 
@@ -333,6 +469,9 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
             console.error("Failed to load custom component:", error)
             this.setInvalid()
         }
+
+        this._hideCaption = saved?.hideCaption
+        this._hideLabels = saved?.hideLabels
     }
 
     /**
@@ -377,7 +516,11 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
     }
 
     public toJSON() {
-        return this.toJSONBase()
+        return {
+            ...this.toJSONBase(),
+            hideCaption: this._hideCaption,
+            hideLabels: this._hideLabels,
+        }
     }
 
     protected override jsonType() {
@@ -406,6 +549,17 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
     }
 
     protected doRecalcValue(): LogicValue[] {
+        this.syncSubcircuitInputsFromOuterInputs()
+        this.recalcMgr.recalcAndPropagateIfNeeded()
+
+        const outputs: LogicValue[] = []
+        for (const outputComp of this._subcircuitOutputs) {
+            outputs.push(...outputComp.value)
+        }
+        return outputs
+    }
+
+    private syncSubcircuitInputsFromOuterInputs() {
         let bitOffset = 0
         for (const inputComp of this._subcircuitInputs) {
             const numBits = inputComp.numBits
@@ -418,13 +572,6 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
             inputComp.propagateCurrentValue()
             bitOffset += numBits
         }
-        this.recalcMgr.recalcAndPropagateIfNeeded()
-
-        const outputs: LogicValue[] = []
-        for (const outputComp of this._subcircuitOutputs) {
-            outputs.push(...outputComp.value)
-        }
-        return outputs
     }
 
     protected override propagateValue(newValue: LogicValue[]) {
@@ -442,11 +589,14 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
     // TODO tooltip
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext): void {
-        super.doDrawDefault(g, ctx, () => {
-            g.font = `bold 18px sans-serif`
-            g.fillStyle = COLOR_COMPONENT_BORDER
-            g.textAlign = "center"
-            fillTextVAlign(g, TextVAlign.middle, this.customDef.caption, this.posX, this.posY)
+        super.doDrawDefault(g, ctx, {
+            skipNodeLabels: this.hideLabels,
+            drawInsideText: this.hideCaption ? () => { /* Do nothing */ } : () => {
+                g.font = `bold 18px sans-serif`
+                g.fillStyle = COLOR_COMPONENT_BORDER
+                g.textAlign = "center"
+                fillTextVAlign(g, TextVAlign.middle, this.customDef.caption, this.posX, this.posY)
+            },
         })
     }
 
@@ -454,10 +604,43 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
         const s = S.Components.Custom.contextMenu
 
         return [
-            ...this.makeForceOutputsContextMenuItem(),
             ["mid", MenuData.item("connect", s.ChangeCircuit, () => {
                 this.tryOpenEditor()
             }, { shortcut: "↩︎" })],
+            ["mid", MenuData.item("pen", s.ChangeName, () => {
+                this.editor.factory.runChangeCustomComponentCaptionDialog(this.customDef)
+            })],
+            ["mid", MenuData.item("dimensions", s.ChangeSize, () => {
+                const currentValue = this.unrotatedWidth / GRID_STEP + " × " + this.unrotatedHeight / GRID_STEP
+                this.editor.factory.runChangeCustomComponentSizeDialog(this.customDef, currentValue)
+            })],
+            ["mid", MenuData.sep()],
+            ["mid", MenuData.item(!this.hideCaption ? "check" : "none", s.ShowCaption, () => {
+                const newValue = !this.hideCaption
+                this._hideCaption = newValue === this.customDef.hideCaption ? undefined : newValue
+                this.requestRedraw({ why: "caption visibility changed" })
+            })],
+            ["mid", MenuData.item(!this.hideLabels ? "check" : "none", s.ShowNodeLabels, () => {
+                const newValue = !this.hideLabels
+                this._hideLabels = newValue === this.customDef.hideLabels ? undefined : newValue
+                this.requestRedraw({ why: "labels visibility changed" })
+            })],
+            ["mid", MenuData.item("none", s.SetAsDefault, () => {
+                const def = this.customDef
+                def.hideCaption = this.hideCaption
+                def.hideLabels = this.hideLabels
+                this._hideCaption = undefined
+                this._hideLabels = undefined
+                this.editor.components.updateCustomComponents(def.customId)
+                this.requestRedraw({ why: "captions and labels visibility changed" })
+            })],
+            ["mid", MenuData.item("none", s.ResetToDefault, () => {
+                this._hideCaption = undefined
+                this._hideLabels = undefined
+                this.requestRedraw({ why: "captions and labels visibility changed" })
+            })],
+            ["mid", MenuData.sep()],
+            ...this.makeForceOutputsContextMenuItem(),
         ]
     }
 
@@ -502,16 +685,20 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
 
 function sortInputsOutputs(insOuts: CustomComponentNodeSpec[]) {
     const orientValue = {
-        e: 0,
-        w: 1,
+        w: 0,
+        e: 1,
         n: 2,
         s: 3,
     }
     const criterion = (spec: CustomComponentNodeSpec) => {
-        return Orientation.isVertical(spec.orient) ? -spec.sourcePos[0] : spec.sourcePos[1]
+        return Orientation.isVertical(spec.side)
+            // top and bottom nodes, sort by growing x coordinate (sourcePos[0])
+            ? spec.sourcePos[0]
+            // left and right nodes, sort by growing y coordinate (sourcePos[1])
+            : spec.sourcePos[1]
     }
     insOuts.sort((a, b) => {
-        return orientValue[a.orient] - orientValue[b.orient] || criterion(a) - criterion(b)
+        return orientValue[a.side] - orientValue[b.side] || criterion(a) - criterion(b)
     })
 }
 

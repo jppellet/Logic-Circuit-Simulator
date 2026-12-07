@@ -434,6 +434,40 @@ export class ComponentFactory {
         this.editor.focus()
     }
 
+    public runChangeCustomComponentSizeDialog(def: CustomComponentDef, defaultValue?: string) {
+        const s = S.Components.Custom.contextMenu
+        const minSize = `${def.minGridWidth} × ${def.minGridHeight}`
+        defaultValue ??= minSize
+        const response = prompt(s.ChangeSizePrompt.expand({ minSize }), defaultValue)
+        if (response === null) {
+            return
+        }
+        const trimmed = response.trim()
+        if (trimmed.length === 0) {
+            def.userGridWidth = undefined
+            def.userGridHeight = undefined
+        } else {
+            const parts = response.trim().split(/(?:\s*[x×,;/]\s*|\s+)/)
+            if (parts.length !== 2) {
+                alert(s.ChangeSizeInvalid)
+                return
+            }
+            const newWidth = parseInt(parts[0])
+            const newHeight = parseInt(parts[1])
+            if (isNaN(newWidth) || isNaN(newHeight)) {
+                alert(s.ChangeSizeInvalid)
+                return
+            }
+            def.userGridWidth = newWidth <= def.minGridWidth ? undefined : newWidth
+            def.userGridHeight = newHeight <= def.minGridHeight ? undefined : newHeight
+        }
+        // console.log(`Changed custom component size to ${def.userGridWidth ?? def.minGridWidth} × ${def.userGridHeight ?? def.minGridHeight}`)
+
+        // TODO This doesn't update all fo them
+        this.editor.components.updateCustomComponents(def.type) // they still have the old type
+        this.editor.focus()
+    }
+
     public tryMakeNewCustomComponent(editor: LogicEditor): CustomComponentDef | string {
         const s = S.Components.Custom.messages
 
@@ -475,7 +509,10 @@ export class ComponentFactory {
         }
 
         const customDef = new CustomComponentDef({
-            id, caption, circuit: { components, wires },
+            id, caption,
+            width: undefined, height: undefined,
+            hideCaption: undefined, hideLabels: undefined,
+            circuit: { components, wires },
         })
         const maker = this.tryAddCustomDef(customDef, false)
         if (maker === undefined) {
@@ -629,6 +666,9 @@ export class ComponentFactory {
         const newDef = new CustomComponentDef({
             id: def.customId,
             caption: def.caption,
+            width: def.userGridHeight, height: def.userGridHeight,
+            hideCaption: def.hideCaption,
+            hideLabels: def.hideLabels,
             circuit: { components: circuit.components, wires: circuit.wires },
         })
 

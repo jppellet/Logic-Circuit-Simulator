@@ -315,8 +315,8 @@ export abstract class ComponentBase<
 
     public readonly def: InstantiatedComponentDef<TRepr, TValue>
 
-    private _width: number
-    private _height: number
+    private _width!: number
+    private _height!: number
     private _state: ComponentState
     private _value: TValue
     private readonly _tags: Tag[]
@@ -342,8 +342,7 @@ export abstract class ComponentBase<
         super(parent, saved)
 
         this.def = def
-        this._width = def.size.gridWidth * GRID_STEP
-        this._height = def.size.gridHeight * GRID_STEP
+        this.setSizeFrom(def.size.gridWidth, def.size.gridHeight)
         this._value = def.initialValue(saved)
         this._xrayMode = XRayModes.includes(saved?.xray as any) ? saved?.xray as XRayMode : undefined
         const savedTags = saved?.tags
@@ -411,6 +410,11 @@ export abstract class ComponentBase<
         } else {
             this.requestPropagate()
         }
+    }
+
+    protected setSizeFrom(gridWidth: number, gridHeight: number) {
+        this._width = gridWidth * GRID_STEP
+        this._height = gridHeight * GRID_STEP
     }
 
     public setSpawning() {
@@ -895,17 +899,16 @@ export abstract class ComponentBase<
 
     protected doDrawDefault(
         g: GraphicsRendering, ctx: DrawContext,
-        opts_?: ((ctx: DrawContextExt, bounds: DrawingRect) => void) | {
-            drawLabels?: (ctx: DrawContextExt, bounds: DrawingRect) => void,
+        opts?: {
+            drawInsideText?: (ctx: DrawContextExt, bounds: DrawingRect) => void,
             drawInside?: (bounds: DrawingRect) => void,
-            skipLabels?: boolean,
-            labelSize?: number,
+            skipNodeLabels?: boolean,
+            nodeLabelSize?: number,
             background?: string,
             componentName?: [name: ComponentName, onRight: boolean, value: string | number | (() => string | number)]
         }
     ) {
         const bounds = this.bounds()
-        const opts = typeof opts_ !== "function" ? opts_ : { drawLabels: opts_ }
 
         // background
         g.fillStyle = opts?.background ?? COLOR_BACKGROUND
@@ -918,7 +921,7 @@ export abstract class ComponentBase<
         }
 
         // group boxes
-        const drawLabels = !(opts?.skipLabels ?? false)
+        const drawLabels = !(opts?.skipNodeLabels ?? false)
         if (drawLabels) {
             for (const group of this.allNodeGroups()) {
                 if (!group.hasNameOverrides) {
@@ -939,7 +942,7 @@ export abstract class ComponentBase<
             }
 
             if (drawLabels) {
-                const labelSize = opts?.labelSize ?? 11
+                const labelSize = opts?.nodeLabelSize ?? 11
                 g.fillStyle = COLOR_COMPONENT_INNER_LABELS
                 g.textAlign = "center"
 
@@ -958,7 +961,7 @@ export abstract class ComponentBase<
                 }
             }
 
-            opts?.drawLabels?.(ctx, bounds)
+            opts?.drawInsideText?.(ctx, bounds)
         })
 
         // xray and outline

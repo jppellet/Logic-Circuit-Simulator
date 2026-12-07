@@ -203,7 +203,7 @@ export class DisplayBar extends DisplayBarBase<DisplayBarRepr, LogicValue> {
 
         this.doDrawDefault(g, ctx, {
             background,
-            skipLabels: true,
+            skipNodeLabels: true,
             componentName: [this._name, true, toLogicValueRepr(valueToShow)],
         })
     }

@@ -84,8 +84,8 @@ export class Decoder extends ParametrizedComponentBase<DecoderRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            skipLabels: true,
-            drawLabels: () => {
+            skipNodeLabels: true,
+            drawInsideText: () => {
                 g.font = `bold 14px sans-serif`
                 g.fillStyle = COLOR_COMPONENT_BORDER
                 g.textAlign = "center"

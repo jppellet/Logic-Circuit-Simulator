@@ -159,22 +159,24 @@ export class Counter extends ParametrizedComponentBase<CounterRepr> {
     }
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
-        this.doDrawDefault(g, ctx, (ctx, { width }) => {
-            if (this._displayRadix !== undefined) {
-                g.font = "bold 20px sans-serif"
-                const [__, currentCount] = displayValuesFromArray(this.value[0], false)
-                const stringRep = formatWithRadix(currentCount, this._displayRadix, this.numBits, false)
-                const labelMargin = 10
-                const valueCenter = ctx.rotatePoint(this.posX - labelMargin / 2, this.outputs.Q.group.posYInParentTransform)
+        this.doDrawDefault(g, ctx, {
+            drawInsideText: (ctx, { width }) => {
+                if (this._displayRadix !== undefined) {
+                    g.font = "bold 20px sans-serif"
+                    const [__, currentCount] = displayValuesFromArray(this.value[0], false)
+                    const stringRep = formatWithRadix(currentCount, this._displayRadix, this.numBits, false)
+                    const labelMargin = 10
+                    const valueCenter = ctx.rotatePoint(this.posX - labelMargin / 2, this.outputs.Q.group.posYInParentTransform)
 
-                g.fillStyle = COLOR_EMPTY
-                const frameWidth = width - labelMargin - 12
-                FlipflopOrLatch.drawStoredValueFrame(g, ...valueCenter, frameWidth, 28, false)
+                    g.fillStyle = COLOR_EMPTY
+                    const frameWidth = width - labelMargin - 12
+                    FlipflopOrLatch.drawStoredValueFrame(g, ...valueCenter, frameWidth, 28, false)
 
-                g.fillStyle = COLOR_LABEL_OFF
-                g.textAlign = "center"
-                fillTextVAlign(g, TextVAlign.middle, stringRep, ...valueCenter)
-            }
+                    g.fillStyle = COLOR_LABEL_OFF
+                    g.textAlign = "center"
+                    fillTextVAlign(g, TextVAlign.middle, stringRep, ...valueCenter)
+                }
+            },
         })
     }
 

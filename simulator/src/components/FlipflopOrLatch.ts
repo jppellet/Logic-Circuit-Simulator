@@ -99,7 +99,7 @@ export abstract class FlipflopOrLatch<TRepr extends FlipflopOrLatchRepr> extends
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
             background: this._isInInvalidState ? COLOR_BACKGROUND_INVALID : undefined,
-            drawLabels: () => {
+            drawInsideText: () => {
                 if (this._showContent && !this.parent.editor.options.hideMemoryContent) {
                     FlipflopOrLatch.drawStoredValue(g, this.value[0], this.posX, this.posY, 26, false)
                 }

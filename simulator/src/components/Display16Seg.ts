@@ -69,7 +69,7 @@ export class Display16Seg extends DisplayBarBase<Display16SegRepr, LogicValue[]>
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            labelSize: 7,
+            nodeLabelSize: 7,
             componentName: [this._name, true, () => this.value.map(toLogicValueRepr).reverse().join("")],
             drawInside: ({ left, right, top, bottom }) => {
                 const [a1, a2, b, c, d2, d1, e, f, g1, g2, h, i, j, k, l, m, p] = this.value

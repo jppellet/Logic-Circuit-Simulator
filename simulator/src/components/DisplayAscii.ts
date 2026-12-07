@@ -99,9 +99,9 @@ export class DisplayAscii extends ComponentBase<DisplayAsciiRepr> {
         }
 
         this.doDrawDefault(g, ctx, {
-            skipLabels: true,
+            skipNodeLabels: true,
             componentName: [this._name, true, mainText],
-            drawLabels: (ctx, { width, height }) => {
+            drawInsideText: (ctx, { width, height }) => {
                 const isVertical = Orientation.isVertical(this.orient)
                 const hasAdditionalRepresentation = this._additionalReprRadix !== undefined
                 let mainTextPosY = this.posY + (isVertical ? 4 : 0)

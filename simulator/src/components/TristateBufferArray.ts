@@ -97,7 +97,7 @@ export class TristateBufferArray extends ParametrizedComponentBase<TristateBuffe
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            skipLabels: true,
+            skipNodeLabels: true,
             drawInside: ({ top, bottom, left, right }) => {
                 const enable = this.inputs.E.value
 

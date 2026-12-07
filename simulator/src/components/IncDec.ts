@@ -93,7 +93,7 @@ export class IncDec extends ParametrizedComponentBase<IncDecRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            drawLabels: (ctx) => {
+            drawInsideText: (ctx) => {
                 ctx.inNonTransformedFrame(() => {
                     const dec = this.inputs.Dec.value
                     const title = dec === HighImpedance || dec === Unknown ? "?" : dec ? "–1" : "+1"

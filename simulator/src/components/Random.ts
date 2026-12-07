@@ -120,8 +120,8 @@ export class Random extends ParametrizedComponentBase<RandomRepr> {
 
         this.doDrawDefault(g, ctx, {
             componentName: [this._name, false, () => displayValuesFromArray(outputValues, false)[1]],
-            skipLabels: true,
-            drawLabels: (ctx, { top }) => {
+            skipNodeLabels: true,
+            drawInsideText: (ctx, { top }) => {
                 if (this.numBits === 1) {
                     const output = this.outputs.Out[0]
                     FlipflopOrLatch.drawStoredValue(g, output.value, ...ctx.rotatePoint(this.posX, output.posYInParentTransform), 26, false)

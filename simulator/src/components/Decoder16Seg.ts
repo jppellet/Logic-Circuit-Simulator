@@ -94,11 +94,11 @@ export class Decoder16Seg extends ComponentBase<Decoder16SegRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            skipLabels: true,
+            skipNodeLabels: true,
             drawInside: bounds => {
                 this.drawGroupBox(g, this.inputs.In.group, bounds)
             },
-            drawLabels: (ctx, { left, right }) => {
+            drawInsideText: (ctx, { left, right }) => {
                 g.fillStyle = COLOR_COMPONENT_INNER_LABELS
                 g.font = "bold 11px sans-serif"
 

@@ -77,7 +77,7 @@ export class Adder extends ComponentBase<AdderRepr> {
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
         this.doDrawDefault(g, ctx, {
-            drawLabels: () => {
+            drawInsideText: () => {
                 g.fillStyle = COLOR_COMPONENT_BORDER
                 g.font = "bold 30px sans-serif"
                 g.textAlign = "center"

@@ -374,9 +374,16 @@ const Strings_fr = {
         Custom: {
             MenuButtonSuffix: " (composant personnalisé)",
             contextMenu: {
+                ShowCaption: "Montrer le nom",
+                ShowNodeLabels: "Montrer les noms des pattes",
+                SetAsDefault: "Utiliser comme réglages par défaut",
+                ResetToDefault: "Réinitialiser aux réglages par défaut",
                 ChangeName: "Renommer…",
                 ChangeNamePrompt: "Choisissez le nom de ce composant personnalité:",
                 ChangeNameEmpty: "Le nom ne peut pas être vide.",
+                ChangeSize: "Changer la taille…",
+                ChangeSizePrompt: template("Choisissez la taille du composant personnalisé au format (largeur x hauteur) en termes d’unités de la grille (au minimum ${minSize}):"),
+                ChangeSizeInvalid: "La taille non valide.",
                 ChangeCircuit: "Modifier le circuit",
                 Delete: "Supprimer ce composant",
                 EditFromComponentMessage: "Vous pouvez modifier ce composant depuis le menu d’un composant du circuit.",
@@ -1285,9 +1292,16 @@ const Strings_en: Strings = {
         Custom: {
             MenuButtonSuffix: " (custom component)",
             contextMenu: {
+                ShowCaption: "Show Caption",
+                ShowNodeLabels: "Show Node Labels",
+                SetAsDefault: "Set As Component Default",
+                ResetToDefault: "Reset to Component Default",
                 ChangeName: "Rename…",
                 ChangeNamePrompt: "Enter the name of this custom component:",
                 ChangeNameEmpty: "The name cannot be empty.",
+                ChangeSize: "Change Size…",
+                ChangeSizePrompt: template("Enter the new number of inputs and outputs for this custom component (separated by a space) in terms of grid units (minimally ${minSize}):"),
+                ChangeSizeInvalid: "Invalid size",
                 ChangeCircuit: "Edit Circuit",
                 Delete: "Delete Custom Component",
                 EditFromComponentMessage: "You can edit this custom component by right-clicking such a component in the circuit.",
