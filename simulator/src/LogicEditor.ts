@@ -1701,7 +1701,6 @@ export class LogicEditor extends HTMLElement implements DrawableParent {
             return true // handled, even if with error
         }
         for (const type of this.factory.getCustomComponentTypesWhichUse(def.type)) {
-            // console.log(`Updating custom component type '${type}'`)
             this.components.updateCustomComponents(type)
         }
         this.setEditorRoot(this.editor)
@@ -2701,11 +2700,13 @@ export class LogicEditor extends HTMLElement implements DrawableParent {
                 g.strokeStyle = COLOR_GRID_LINES_GUIDES
                 g.lineWidth = 1.5
                 g.beginPath()
+                const dx = -this._translationX
+                const dy = -this._translationY
                 for (const guide of guides) {
-                    g.moveTo(guide.posX, 0)
-                    g.lineTo(guide.posX, height)
-                    g.moveTo(0, guide.posY)
-                    g.lineTo(width, guide.posY)
+                    g.moveTo(guide.posX, dy)
+                    g.lineTo(guide.posX, dy + height / this._userDrawingScale)
+                    g.moveTo(dx, guide.posY)
+                    g.lineTo(dx + width / this._userDrawingScale, guide.posY)
                 }
                 g.stroke()
             })
@@ -2787,7 +2788,6 @@ export class LogicEditor extends HTMLElement implements DrawableParent {
         // draw normal components
         g.group("components", () => {
             for (const comp of root.components.withZIndex(DrawZIndex.Normal)) {
-
                 drawComp(comp)
             }
         })
