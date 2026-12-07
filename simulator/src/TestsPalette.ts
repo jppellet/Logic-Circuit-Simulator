@@ -67,9 +67,9 @@ export class TestsPalette {
     }
 
     public addTestSuite(testSuite: TestSuite): TestSuiteUI {
-        const numExisting = this.testSuites.size
+        // const numExisting = this.testSuites.size
         const ui = new TestSuiteUI(this.editor, this, testSuite)
-        ui.expanded = numExisting === 0
+        ui.expanded = true //numExisting === 0
         this.testSuites.set(testSuite, ui)
         this.suiteContainer.appendChild(ui.rootElem)
         return ui
