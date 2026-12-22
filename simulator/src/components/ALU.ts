@@ -46,7 +46,7 @@ export const ALUDef =
             const top = -bottom
             const topGroupBits = usesExtendedOpcode ? 5 : 3
             // top group is built together
-            const topGroup = groupHorizontal("n", 0, top, topGroupBits, undefined, { leadLength: 0 })
+            const topGroup = groupHorizontal("n", 0, top, topGroupBits, { leadLength: 0 })
             const leadLengthS = 9
             const leadLengthM = 14
             const leadLengthL = 20

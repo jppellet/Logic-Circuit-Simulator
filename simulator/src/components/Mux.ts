@@ -76,7 +76,7 @@ export const MuxDef =
             const groupOfInputs = groupVerticalMulti("w", -outX, 0, numGroups, numTo)
             const selY = (controlPinsAtBottom ? 1 : -1) * (gridHeight / 2 + 1)
 
-            const S = groupHorizontal(controlPinsAtBottom ? "s" : "n", 0, selY, numSel, undefined, { leadLength: 0 })
+            const S = groupHorizontal(controlPinsAtBottom ? "s" : "n", 0, selY, numSel, { leadLength: 0 })
             const leadLengthIncrement = 6.7
             const leadLengthS = 12.5 + ((numSel !== 1 || numTo === 1) ? 0 : leadLengthIncrement / 2)
             for (let s = 0; s < numSel; s++) {

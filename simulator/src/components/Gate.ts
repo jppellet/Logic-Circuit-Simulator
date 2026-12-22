@@ -67,7 +67,7 @@ export abstract class GateBase<
         for (const input of this.inputs.In) {
             input.incomingWire?.invalidateWirePath()
         }
-        this.setNeedsRecalc()
+        this.requestRecalc()
         this.requestRedraw({ why: "gate type changed", invalidateTests: true })
     }
 

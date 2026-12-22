@@ -22,6 +22,8 @@ export class Template<TPlaceholders extends string[]> {
 type _ExtractPlaceholders<TName extends string, TPlaceholders extends string[]>
     = TName extends `${infer __TStart}\${${infer TPlaceholder}}${infer TEnd}`
     ? _ExtractPlaceholders<`${TEnd}`, [...TPlaceholders, TPlaceholder]>
+    : TName extends `${infer __TStart}$s{${infer TPlaceholder}?${infer __TPluralSingular}}${infer TEnd}`
+    ? _ExtractPlaceholders<`${TEnd}`, [...TPlaceholders, TPlaceholder]>
     : TName extends `${infer __TStart}$s{${infer TPlaceholder}}${infer TEnd}`
     ? _ExtractPlaceholders<`${TEnd}`, [...TPlaceholders, TPlaceholder]>
     : TPlaceholders
@@ -780,14 +782,24 @@ const Strings_fr = {
                 CurrentlyUndefined: "Comme toutes ses entrées ne sont pas connues, cette valeur est actuellement indéfinie.",
             },
             contextMenu: {
-                DisplayAs: "Afficher",
+                Display: "Affichage",
                 DisplayNone: "Aucun",
-                DisplayAsBinary: "en binaire (base 2)",
-                DisplayAsDecimal: "en décimal (base 10)",
-                DisplayAsSignedDecimal: "en décimal signé",
-                DisplayAsOctal: "en octal (base 8)",
-                DisplayAsHexadecimal: "en hexadécimal (base 16)",
-                DisplayAsUnknown: "comme inconnu",
+                DisplayBinary: "Binaire (base 2)",
+                DisplayDecimal: "Décimal (base 10)",
+                DisplaySignedDecimal: "Décimal signé",
+                DisplayOctal: "Octal (base 8)",
+                DisplayHexadecimal: "Hexadécimal (base 16)",
+
+                DisplayFloatingPoint: "Virgule flottante",
+                DisplayFloatingPointOnlyAvailableFor: template("La virgule flottante n’est disponible que pour les des entrées à ${numBits} bits"),
+
+                DisplayFixedPoint: "Virgule fixe…",
+                DisplayFixedPointWith: template("Virgule fixe (${numDecimalDigits} bit$s{numDecimalDigits?s décimaux: décimal})"),
+                EnterDecimalBitsPrompt: template("Entrez le nombre de bits à utiliser pour la partie décimale (entre 0 et ${max}):"),
+                InvalidNumberOfDecimalBits: "Nombre de bits décimaux invalide.",
+
+                DisplayAsUnknown: "Afficher comme inconnu",
+                ReverseBitOrder: "Inverser l’ordre des bits",
             },
         },
         ShiftDisplay: {
@@ -1698,14 +1710,25 @@ const Strings_en: Strings = {
                 CurrentlyUndefined: "As not all inputs are known, this value is currently undefined.",
             },
             contextMenu: {
-                DisplayAs: "Display as",
+                Display: "Display",
                 DisplayNone: "None",
-                DisplayAsBinary: "Binary (Base 2)",
-                DisplayAsDecimal: "Decimal (Base 10)",
-                DisplayAsSignedDecimal: "Signed Decimal",
-                DisplayAsOctal: "Octal (Base 8)",
-                DisplayAsHexadecimal: "Hexadecimal (Base 16)",
-                DisplayAsUnknown: "Unkown",
+                DisplayBinary: "Binary (Base 2)",
+                DisplayDecimal: "Decimal (Base 10)",
+                DisplaySignedDecimal: "Signed Decimal",
+                DisplayOctal: "Octal (Base 8)",
+                DisplayHexadecimal: "Hexadecimal (Base 16)",
+
+                DisplayFloatingPoint: "Floating Point",
+                DisplayFloatingPointOnlyAvailableFor: template("A floating-point representation is only available for ${numBits}-bit inputs"),
+
+                DisplayFixedPoint: "Fixed Point…",
+                DisplayFixedPointWith: template("Fixed Point (${numDecimalDigits} decimal bit$s{numDecimalDigits})"),
+                EnterDecimalBitsPrompt: template("Enter the number bits to use for the decimal part (0 to ${max}):"),
+                InvalidNumberOfDecimalBits: "Invalid number of decimal bits.",
+
+
+                DisplayAsUnknown: "Display As Unkown",
+                ReverseBitOrder: "Reverse Bit Order",
             },
         },
         ShiftDisplay: {

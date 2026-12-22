@@ -297,11 +297,11 @@ export abstract class ROMRAMBase<TRepr extends ROMRAMRepr> extends ParametrizedC
             ["mid", MenuData.submenu("eye", s.SelectedDataDisplay, [
                 makeItemShowRadix(undefined, ss.DisplayNone),
                 MenuData.sep(),
-                makeItemShowRadix(2, ss.DisplayAsBinary),
-                makeItemShowRadix(16, ss.DisplayAsHexadecimal),
-                makeItemShowRadix(10, ss.DisplayAsDecimal),
-                makeItemShowRadix(-10, ss.DisplayAsSignedDecimal),
-                makeItemShowRadix(8, ss.DisplayAsOctal),
+                makeItemShowRadix(2, ss.DisplayBinary),
+                makeItemShowRadix(16, ss.DisplayHexadecimal),
+                makeItemShowRadix(10, ss.DisplayDecimal),
+                makeItemShowRadix(-10, ss.DisplaySignedDecimal),
+                makeItemShowRadix(8, ss.DisplayOctal),
             ])]
 
 

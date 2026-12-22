@@ -6,6 +6,8 @@ import { InteractionResult, Mode, Orientation, Unknown, isUnknown, typeOrUndefin
 import { ComponentName, ComponentNameRepr, ParametrizedComponentBase, Repr, ResolvedParams, defineParametrizedComponent, groupVertical, param } from "./Component"
 import { DrawContext, DrawableParent, GraphicsRendering, MenuData, MenuItems } from "./Drawable"
 
+const AllowedBitLengthsForFloatingPoint = [16, 32] as const
+
 export const DisplayDef =
     defineParametrizedComponent("display", true, false, {
         variantName: ({ bits }) => `display-${bits}`,
@@ -14,21 +16,27 @@ export const DisplayDef =
         repr: {
             bits: typeOrUndefined(t.number),
             name: ComponentNameRepr,
+            dec: typeOrUndefined(t.boolean),
             radix: typeOrUndefined(t.number),
+            decBits: typeOrUndefined(t.number),
             showAsUnknown: typeOrUndefined(t.boolean),
+            reverse: typeOrUndefined(t.boolean),
         },
         valueDefaults: {
+            decimalNumber: false,
             radix: 10,
+            numDecimalBits: 0,
             showAsUnknown: false,
+            reverseBits: false,
         },
         params: {
-            bits: param(4, [3, 4, 8, 16]),
+            bits: param(4, [3, 4, 8, 16, 32]),
         },
         validateParams: ({ bits }) => ({
             numBits: bits,
         }),
         size: ({ numBits }) => ({
-            gridWidth: 2 + Math.ceil(numBits / 2),
+            gridWidth: Math.min(13, 2 + Math.ceil(numBits / 2)),
             gridHeight: useCompact(numBits) ? numBits : 2 * numBits,
         }),
         makeNodes: ({ numBits, gridWidth }) => {
@@ -39,21 +47,26 @@ export const DisplayDef =
                 },
             }
         },
-        initialValue: (saved, { numBits }): [string, number | Unknown] =>
-            [repeatString("0", numBits), 0],
+        initialValue: (saved, { numBits }): DisplayValue =>
+            ({ binaryString: repeatString("0", numBits), displayValue: "0", color: colorForFraction(0) }),
     })
 
 
 export type DisplayRepr = Repr<typeof DisplayDef>
 export type DisplayParams = ResolvedParams<typeof DisplayDef>
+export type DisplayValue = { binaryString: string, displayValue: string, color: ColorString }
 
+type DisplayOptions = { decimal: true, numDecimalDigits: number } | { decimal: false, radix: number }
 
 export class Display extends ParametrizedComponentBase<DisplayRepr> {
 
     public readonly numBits: number
     private _name: ComponentName
-    private _radix: number
+    private _decimalNumber: boolean
+    private _radix: number // if not a decimal number - 10, -10 (signed), 16, 8
+    private _numDecimalDigits: number // if a decimal number - 0 is floating
     private _showAsUnknown: boolean
+    private _reverseBits: boolean
 
     public constructor(parent: DrawableParent, params: DisplayParams, saved?: DisplayRepr) {
         super(parent, DisplayDef.with(params), saved)
@@ -61,8 +74,21 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
         this.numBits = params.numBits
 
         this._name = saved?.name ?? undefined
+        this._decimalNumber = saved?.dec ?? DisplayDef.aults.decimalNumber
+        this._numDecimalDigits = saved?.decBits ?? DisplayDef.aults.numDecimalBits
         this._radix = saved?.radix ?? DisplayDef.aults.radix
         this._showAsUnknown = saved?.showAsUnknown ?? DisplayDef.aults.showAsUnknown
+        this._reverseBits = saved?.reverse ?? DisplayDef.aults.reverseBits
+
+        if (this._decimalNumber) {
+            if (
+                (this._numDecimalDigits === 0 && !AllowedBitLengthsForFloatingPoint.includes(this.numBits))
+                || (this._numDecimalDigits < 0 || this._numDecimalDigits > this.numBits)
+            ) {
+                // cancel floating-point representation
+                this._decimalNumber = false
+            }
+        }
     }
 
     public toJSON() {
@@ -70,8 +96,11 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
             ...this.toJSONBase(),
             bits: this.numBits === DisplayDef.aults.bits ? undefined : this.numBits,
             name: this._name,
-            radix: this._radix === DisplayDef.aults.radix ? undefined : this._radix,
+            dec: this._decimalNumber === DisplayDef.aults.decimalNumber ? undefined : this._decimalNumber,
+            radix: this._radix === DisplayDef.aults.radix || this._decimalNumber ? undefined : this._radix,
+            decBits: this._numDecimalDigits === DisplayDef.aults.numDecimalBits || !this._decimalNumber ? undefined : this._numDecimalDigits,
             showAsUnknown: this._showAsUnknown === DisplayDef.aults.showAsUnknown ? undefined : this._showAsUnknown,
+            reverse: this._reverseBits === DisplayDef.aults.reverseBits ? undefined : this._reverseBits,
         }
     }
 
@@ -90,50 +119,81 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
                 default: return s.RadixGeneric.expand({ radix: this._radix })
             }
         })()
-        const [binaryStringRep, value] = this.value
 
+        const v = this.value
         const sParams = { numBits: this.numBits, radixStr }
         return tooltipContent(s.title.expand(sParams), mods(
-            div(s.desc[0].expand(sParams) + " ", b(binaryStringRep), s.desc[1]),
-            !isUnknown(value) || this.showAsUnknown
+            div(s.desc[0].expand(sParams) + " ", b(v.binaryString), s.desc[1]),
+            !isUnknown(v.displayValue) || this.showAsUnknown
                 ? emptyMod
                 : div(s.CurrentlyUndefined)
         ))
     }
 
     protected doRecalcValue() {
-        return displayValuesFromArray(this.inputValues(this.inputs.In), false)
+        const mostSignificantFirst = this._reverseBits
+        const [rawBinaryString, intValue] = displayValuesFromArray(this.inputValues(this.inputs.In), mostSignificantFirst)
+        if (isUnknown(intValue) || this.showAsUnknown) {
+            return { binaryString: rawBinaryString, displayValue: Unknown, color: COLOR_UNKNOWN }
+        }
+
+        if (this._decimalNumber) {
+            const isFloating = AllowedBitLengthsForFloatingPoint.includes(this.numBits) && (this._numDecimalDigits === 0 || this._numDecimalDigits > this.numBits)
+            if (isFloating) {
+                let displayValue: string = ""
+                let binaryString: string = ""
+                if (this.numBits === 32) {
+                    displayValue = parseFloat32(intValue).toString()
+                    binaryString = rawBinaryString[0] + " " + rawBinaryString.slice(1, 9) + " " + rawBinaryString.slice(9)
+                } else if (this.numBits === 16) {
+                    displayValue = parseFloat16(intValue).toString()
+                    binaryString = rawBinaryString[0] + " " + rawBinaryString.slice(1, 6) + " " + rawBinaryString.slice(6)
+                }
+                return { binaryString, displayValue, color: colorForFraction(0) }
+            } else if (this._numDecimalDigits <= this.numBits) {
+                const intPart = intValue >> this._numDecimalDigits
+                const fracPart = intValue & ((1 << this._numDecimalDigits) - 1)
+                const decimalFraction = fracPart / (2 ** this._numDecimalDigits)
+                const fractionalDigits = decimalFraction.toString().slice(2)
+                const displayValue = fractionalDigits.length === 0 ? `${intPart}.0` : `${intPart}.${fractionalDigits}`
+                const numIntDigits = this.numBits - this._numDecimalDigits
+                const binaryString = rawBinaryString.slice(0, numIntDigits) + "." + rawBinaryString.slice(numIntDigits)
+                return { binaryString, displayValue, color: colorForFraction(0) }
+            }
+        }
+
+        // not a fixed- or floating-point decimal number
+        const displayValue = formatWithRadix(intValue, this._radix, this.numBits)
+        const maxValue = (1 << this.inputs.In.length) - 1
+        const fraction = intValue / maxValue
+        const color = colorForFraction(fraction)
+        const binaryString = this._radix < 0 ? rawBinaryString[0] + " " + rawBinaryString.slice(1) : insertSpaces(rawBinaryString, this._radix)[1]
+        return { binaryString, displayValue, color }
     }
 
     protected override doDraw(g: GraphicsRendering, ctx: DrawContext) {
-        const [binaryStringRep, value] = this.value
-        const maxValue = (1 << this.inputs.In.length) - 1
-        const background = isUnknown(value) || this.showAsUnknown ? COLOR_UNKNOWN : colorForFraction(value / maxValue)
+        const v = this.value
 
         this.doDrawDefault(g, ctx, {
-            background,
+            background: v.color,
             skipNodeLabels: true,
-            componentName: [this._name, true, value],
+            componentName: [this._name, true, v.displayValue],
             drawInsideText: (ctx, { width, height }) => {
                 const isVertical = Orientation.isVertical(this.orient)
-                const backColorComps = colorCompsRGB(background)
+                const availableWidth = isVertical ? height : width
+                const backColorComps = colorCompsRGB(v.color)
                 const textColor = ColorString(backColorComps[0] + backColorComps[1] + backColorComps[2] > 3 * 127 ? 0 : 0xFF)
                 g.fillStyle = textColor
-
                 g.textAlign = "center"
 
                 if (!this.showAsUnknown) {
-                    const [hasSpaces, spacedStringRep] = insertSpaces(binaryStringRep, this._radix)
-                    g.font = `${hasSpaces ? 9 : 10}px sans-serif`
-                    fillTextVAlign(g, TextVAlign.middle, spacedStringRep, this.posX, this.posY + (isVertical ? -width / 2 + 7 : -height / 2 + 8))
+                    g.font = `bold ${fontSizeFillingWidth(availableWidth, v.binaryString, 10, g)}px sans-serif`
+                    fillTextVAlign(g, TextVAlign.middle, v.binaryString, this.posX, this.posY + (isVertical ? -width / 2 + 7 : -height / 2 + 8))
                 }
 
-                const mainSize = this.numBits === 4 && this._radix === 8 ? 16 : 18
-                g.font = `bold ${mainSize}px sans-serif`
-
-                const stringRep = this.showAsUnknown ? Unknown
-                    : formatWithRadix(value, this._radix, this.numBits)
-                fillTextVAlign(g, TextVAlign.middle, stringRep, this.posX, this.posY + (isVertical ? 6 : 0))
+                const maxSize = this.numBits === 4 && this._radix === 8 ? 16 : 18
+                g.font = `bold ${fontSizeFillingWidth(availableWidth, v.displayValue, maxSize, g)}px sans-serif`
+                fillTextVAlign(g, TextVAlign.middle, v.displayValue, this.posX, this.posY + (isVertical ? 6 : 0))
             },
         })
     }
@@ -148,8 +208,8 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
         if (mode >= Mode.FULL && e.altKey) {
             this.doSetShowAsUnknown(!this._showAsUnknown)
             return InteractionResult.SimpleChange
-        } else if (mode >= Mode.DESIGN) {
-            this.doSetRadix(this._radix === 10 ? 16 : 10)
+        } else if (mode >= Mode.DESIGN && !this._decimalNumber) {
+            this.doSetDisplay({ decimal: false, radix: this._radix === 10 ? 16 : 10 })
             return InteractionResult.SimpleChange
         }
         return InteractionResult.NoChange
@@ -163,11 +223,19 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
     private doSetShowAsUnknown(showAsUnknown: boolean) {
         this._showAsUnknown = showAsUnknown
         this.requestRedraw({ why: "display as unknown changed" })
+        this.requestRecalc()
     }
 
-    private doSetRadix(radix: number) {
-        this._radix = radix
-        this.requestRedraw({ why: "radix changed" })
+    private doSetDisplay(display: DisplayOptions) {
+        if (display.decimal) {
+            this._decimalNumber = true
+            this._numDecimalDigits = display.numDecimalDigits
+        } else {
+            this._decimalNumber = false
+            this._radix = display.radix
+        }
+        this.requestRedraw({ why: "display changed" })
+        this.requestRecalc()
     }
 
     protected override makeComponentSpecificContextMenuItems(): MenuItems {
@@ -175,28 +243,63 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
         const s = S.Components.Display.contextMenu
         const makeItemShowAs = (desc: string, handler: () => void, isCurrent: boolean,) => {
             const icon = isCurrent ? "check" : "none"
-            const caption = s.DisplayAs + " " + desc
             const action = isCurrent ? () => undefined : handler
-            return MenuData.item(icon, caption, action)
+            return MenuData.item(icon, desc, action)
         }
 
-        const makeItemShowRadix = (radix: number, desc: string) => {
+        const makeItemShowDisplay = (display: DisplayOptions, desc: string) => {
             return makeItemShowAs(desc, () => {
                 if (this._showAsUnknown) {
                     this.doSetShowAsUnknown(false)
                 }
-                this.doSetRadix(radix)
-            }, !this._showAsUnknown && this._radix === radix)
+                this.doSetDisplay(display)
+            }, !this._showAsUnknown && this._decimalNumber === display.decimal && (display.decimal ? this._numDecimalDigits === display.numDecimalDigits : this._radix === display.radix))
         }
 
+        const itemToggleReverseBits = MenuData.item(
+            this._reverseBits ? "check" : "none", s.ReverseBitOrder, () => {
+                this._reverseBits = !this._reverseBits
+                this.requestRedraw({ why: "reverse bits changed" })
+                this.requestRecalc()
+            }
+        )
+
         return [
-            ["mid", makeItemShowRadix(10, s.DisplayAsDecimal)],
-            ["mid", makeItemShowRadix(-10, s.DisplayAsSignedDecimal)],
-            ["mid", makeItemShowRadix(8, s.DisplayAsOctal)],
-            ["mid", makeItemShowRadix(16, s.DisplayAsHexadecimal)],
-            ["mid", makeItemShowAs(s.DisplayAsUnknown, () => this.doSetShowAsUnknown(!this._showAsUnknown), this._showAsUnknown)],
+            ["mid", MenuData.submenu("eye", s.Display, [
+                makeItemShowDisplay({ decimal: false, radix: 10 }, s.DisplayDecimal),
+                makeItemShowDisplay({ decimal: false, radix: -10 }, s.DisplaySignedDecimal),
+                makeItemShowDisplay({ decimal: false, radix: 8 }, s.DisplayOctal),
+                makeItemShowDisplay({ decimal: false, radix: 16 }, s.DisplayHexadecimal),
+                MenuData.sep(),
+                ...(!AllowedBitLengthsForFloatingPoint.includes(this.numBits) ? [
+                    MenuData.text(s.DisplayFloatingPointOnlyAvailableFor.expand({ numBits: AllowedBitLengthsForFloatingPoint.join(", ") })),
+                ] : [
+                    makeItemShowDisplay({ decimal: true, numDecimalDigits: 0 }, s.DisplayFloatingPoint),
+                ]),
+                ...(this._decimalNumber && this._numDecimalDigits !== 0 ? [
+                    makeItemShowDisplay({ decimal: true, numDecimalDigits: this._numDecimalDigits }, s.DisplayFixedPointWith.expand({ numDecimalDigits: this._numDecimalDigits })),
+                ] : []),
+                MenuData.item("none", s.DisplayFixedPoint, () => {
+                    const resp = window.prompt(s.EnterDecimalBitsPrompt.expand({ max: this.numBits }), String(Math.max(1, this._numDecimalDigits)))
+                    if (resp === null || resp.trim() === "") {
+                        return
+                    }
+                    const n = Number(resp)
+                    if (!Number.isInteger(n) || n < 1 || n > this.numBits) {
+                        window.alert(s.InvalidNumberOfDecimalBits)
+                        return
+                    }
+                    if (this._showAsUnknown) {
+                        this.doSetShowAsUnknown(false)
+                    }
+                    this.doSetDisplay({ decimal: true, numDecimalDigits: n })
+                }),
+                MenuData.sep(),
+                makeItemShowAs(s.DisplayAsUnknown, () => this.doSetShowAsUnknown(!this._showAsUnknown), this._showAsUnknown),
+            ])],
             ["mid", MenuData.sep()],
             this.makeChangeParamsContextMenuItem("inputs", S.Components.Generic.contextMenu.ParamNumBits, this.numBits, "bits"),
+            ["mid", itemToggleReverseBits],
             ["mid", MenuData.sep()],
             ["mid", this.makeSetNameContextMenuItem(this._name, this.doSetName.bind(this))],
         ]
@@ -239,3 +342,52 @@ function insertSpaces(binaryStringRep: string, radix: number): [boolean, string]
 function reverseString(str: string) {
     return str.split("").reverse().join("")
 }
+
+function parseFloat16(bits: number): number {
+    const sign = (bits & 0x8000) === 0 ? 1 : -1
+    const exponent = (bits >> 10) & 0x1f
+    const fraction = bits & 0x03ff
+
+    if (exponent === 0) {
+        // Zero or subnormal number
+        return sign * Math.pow(2, -14) * (fraction / 1024)
+    }
+
+    if (exponent === 0x1f) {
+        // Infinity or NaN
+        return fraction === 0
+            ? sign * Infinity
+            : NaN
+    }
+
+    // Normal number
+    return sign * Math.pow(2, exponent - 15) *
+        (1 + fraction / 1024)
+}
+
+function parseFloat32(bits: number): number {
+    const sign = (bits >>> 31) ? -1 : 1
+    const exponent = (bits >>> 23) & 0xff
+    const fraction = bits & 0x7fffff
+
+    if (exponent === 0) {
+        // Zero or subnormal
+        return sign * fraction * Math.pow(2, -149)
+    }
+
+    if (exponent === 0xff) {
+        // Infinity or NaN
+        return fraction === 0 ? sign * Infinity : NaN
+    }
+
+    // Normal
+    return sign * (1 + fraction / 0x800000) *
+        Math.pow(2, exponent - 127)
+}
+
+function fontSizeFillingWidth(availableWidth: number, text: string, maxSize: number, g: GraphicsRendering): number {
+    g.font = `${maxSize}px sans-serif`
+    const size = Math.floor(Math.min(maxSize, availableWidth / Math.max(g.measureText(text).width, 1) * maxSize))
+    return size
+}
+

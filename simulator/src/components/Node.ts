@@ -414,7 +414,7 @@ export class NodeIn extends NodeBase<NodeIn> {
     }
 
     protected propagateNewValue(newValue: LogicValue) {
-        this.component.setNeedsRecalc()
+        this.component.requestRecalc()
         if (this.xrayInsideNode !== undefined) {
             this.xrayInsideNode.value = newValue
         }

@@ -255,7 +255,7 @@ export class GateArray extends ParametrizedComponentBase<GateArrayRepr> {
     public doSetType(newSubtype: GateNType) {
         this._type = newSubtype
         this.invalidateXRay()
-        this.setNeedsRecalc()
+        this.requestRecalc()
         this.requestRedraw({ why: "quad gate type changed", invalidateTests: true })
     }
 

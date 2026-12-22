@@ -1,7 +1,7 @@
 import { Serialization } from "./Serialization"
 import { binaryStringRepr, isAllZeros, isArray, isNumber, isRecord, isString, Orientation, Orientations, toLogicValue } from "./utils"
 
-export const CurrentFormatVersion = 8
+export const CurrentFormatVersion = 9
 
 export function migrateData(data: Record<string, unknown>, editorId: string | undefined) {
 
@@ -42,6 +42,28 @@ export function migrateData(data: Record<string, unknown>, editorId: string | un
 // Migration functions
 
 const migrateTo: Record<number, (container: Record<string, unknown>) => void> = {
+
+    9: (container) => {
+        migrateAllComponentListsOfV6Plus(container, comp => {
+            // reverse node IDs for blue
+            if (comp.type === "pixel") {
+                const grayOnly = comp.gray === true
+                if (!grayOnly) {
+                    for (const field of ["in", "id"]) {
+                        const ids = comp[field]
+                        const nodeIds = parseNodeIds(ids)
+                        if (nodeIds !== undefined) {
+                            // reverse the last third
+                            const numBits = nodeIds.length / 3
+                            const newNodeIds = nodeIds.slice(0, 2 * numBits).concat(nodeIds.slice(2 * numBits).reverse())
+                            comp[field] = newNodeIds
+                            break
+                        }
+                    }
+                }
+            }
+        })
+    },
 
     8: (container) => {
         let nextNewId = findFirstFreeId(container)

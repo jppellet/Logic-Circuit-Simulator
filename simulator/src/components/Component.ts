@@ -406,7 +406,7 @@ export abstract class ComponentBase<
         //   to be set to the outputs, even if the "new" value is the same as the current one
         // * setNeedsRecalc schedules a recalculation (e.g. for Gates)
         if (!hasAnyPrecomputedInitialValues) {
-            this.setNeedsRecalc(true)
+            this.requestRecalc(true)
         } else {
             this.requestPropagate()
         }
@@ -857,7 +857,7 @@ export abstract class ComponentBase<
         }
     }
 
-    public setNeedsRecalc(forcePropagate = false) {
+    public requestRecalc(forcePropagate = false) {
         this.parent.recalcMgr.enqueueForRecalc(this, forcePropagate)
     }
 
@@ -1466,7 +1466,7 @@ export abstract class ComponentBase<
             this.state !== ComponentState.INVALID ? [] : [
                 ["end", MenuData.item("reset", s.Reset, () => {
                     this._state = ComponentState.SPAWNED
-                    this.setNeedsRecalc(true)
+                    this.requestRecalc(true)
                 })],
             ]
 
@@ -1776,6 +1776,7 @@ export abstract class ParametrizedComponentBase<
         const newComp = this.replaceWithNewParams({ [paramName]: newParamValue } as Partial<TParams>)
         if (newComp !== undefined) {
             this.parent.editor.eventMgr.setCurrentComponentUnderPointer(newComp)
+            this.parent.editor.showMessage(String(newParamValue), 1000)
         }
     }
 
@@ -1811,12 +1812,15 @@ export function groupVerticalMulti(orient: "e" | "w", x: number, yCenter: number
     ), numOuter)
 }
 
-export function groupHorizontal(orient: "n" | "s", xCenter: number, y: number, num: number, spacing?: number, opts?: NodeInDescOptions) {
-    const spacing_ = spacing ?? (useCompact(num) ? 1 : 2)
+export function groupHorizontal(orient: "n" | "s", xCenter: number, y: number, num: number,
+    opts?: NodeInDescOptions & { spacing?: number; reverseOrder?: boolean }) {
+    const spacing_ = opts?.spacing ?? (useCompact(num) ? 1 : 2)
     const span = (num - 1) * spacing_
-    const xRight = xCenter + span / 2
+    const reverseOrder = opts?.reverseOrder ?? false
+    const f = reverseOrder ? -1 : 1
+    const xRight = xCenter + f * span / 2
     return group(orient,
-        ArrayFillUsing(i => [xRight - i * spacing_, y, undefined, { ...opts }], num)
+        ArrayFillUsing(i => [xRight - i * f * spacing_, y, undefined, { ...opts }], num)
     )
 }
 

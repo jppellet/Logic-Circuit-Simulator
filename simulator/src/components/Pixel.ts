@@ -41,7 +41,7 @@ export const PixelDef =
                 ins: {
                     R: isGray ? undefined : groupHorizontal("n", 0, -offset, numBits),
                     G: groupVertical("w", -offset, 0, numBits),
-                    B: isGray ? undefined : groupHorizontal("s", 0, offset, numBits),
+                    B: isGray ? undefined : groupHorizontal("s", 0, offset, numBits, { reverseOrder: true }),
                 },
                 outs: {
                     T: !isTouch ? undefined : [offset, 0, "e"],
@@ -107,7 +107,7 @@ export class Pixel extends ParametrizedComponentBase<PixelRepr> {
                 color = [grayOrGreen, grayOrGreen, grayOrGreen]
             } else {
                 const [__, red] = displayValuesFromArray(this.inputValues(this.inputs.R), false)
-                const [____, blue] = displayValuesFromArray(this.inputValues(this.inputs.B), true)
+                const [____, blue] = displayValuesFromArray(this.inputValues(this.inputs.B), false)
                 if (isUnknown(red) || isUnknown(blue)) {
                     color = COLORCOMPS_UNKNOWN
                 } else {

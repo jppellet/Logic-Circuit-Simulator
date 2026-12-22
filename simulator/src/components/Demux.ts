@@ -72,7 +72,7 @@ export const DemuxDef =
             const groupOfOutputs = groupVerticalMulti("e", outX, 0, numGroups, numFrom)
             const selY = (controlPinsAtBottom ? 1 : -1) * (gridHeight / 2 + 1)
 
-            const S = groupHorizontal(controlPinsAtBottom ? "s" : "n", 0, selY, numSel, undefined, { leadLength: 0 })
+            const S = groupHorizontal(controlPinsAtBottom ? "s" : "n", 0, selY, numSel, { leadLength: 0 })
             const leadLengthIncrement = 6.7
             const leadLengthS = 12.5 + ((numSel !== 1 || numFrom === 1) ? 0 : leadLengthIncrement / 2)
             for (let s = 0; s < numSel; s++) {
@@ -346,7 +346,7 @@ export class Demux extends ParametrizedComponentBase<DemuxRepr> {
 
     private doSetDisconnectedAsHighZ(disconnectedAsHighZ: boolean) {
         this._disconnectedAsHighZ = disconnectedAsHighZ
-        this.setNeedsRecalc()
+        this.requestRecalc()
     }
 
     protected override makeComponentSpecificContextMenuItems(): MenuItems {
