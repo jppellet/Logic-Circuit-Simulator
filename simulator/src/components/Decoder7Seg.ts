@@ -132,23 +132,25 @@ export class Decoder7Seg extends ComponentBase<Decoder7SegRepr> {
 Decoder7SegDef.impl = Decoder7Seg
 
 function get7SegmentDisplayValues(value: number): FixedArray<LogicValue, 7> {
+    const X = true
+    const _ = false
     switch (value) {
-        case 0: return [true, true, true, true, true, true, false]
-        case 1: return [false, true, true, false, false, false, false]
-        case 2: return [true, true, false, true, true, false, true]
-        case 3: return [true, true, true, true, false, false, true]
-        case 4: return [false, true, true, false, false, true, true]
-        case 5: return [true, false, true, true, false, true, true]
-        case 6: return [true, false, true, true, true, true, true]
-        case 7: return [true, true, true, false, false, false, false]
-        case 8: return [true, true, true, true, true, true, true]
-        case 9: return [true, true, true, true, false, true, true]
-        case 10: return [true, true, true, false, true, true, true]
-        case 11: return [false, false, true, true, true, true, true]
-        case 12: return [true, false, false, true, true, true, false]
-        case 13: return [false, true, true, true, true, false, true]
-        case 14: return [true, false, false, true, true, true, true]
-        case 15: return [true, false, false, false, true, true, true]
+        case 0: return [X, X, X, X, X, X, _]
+        case 1: return [_, X, X, _, _, _, _]
+        case 2: return [X, X, _, X, X, _, X]
+        case 3: return [X, X, X, X, _, _, X]
+        case 4: return [_, X, X, _, _, X, X]
+        case 5: return [X, _, X, X, _, X, X]
+        case 6: return [X, _, X, X, X, X, X]
+        case 7: return [X, X, X, _, _, _, _]
+        case 8: return [X, X, X, X, X, X, X]
+        case 9: return [X, X, X, X, _, X, X]
+        case 10: return [X, X, X, _, X, X, X]
+        case 11: return [_, _, X, X, X, X, X]
+        case 12: return [X, _, _, X, X, X, _]
+        case 13: return [_, X, X, X, X, _, X]
+        case 14: return [X, _, _, X, X, X, X]
+        case 15: return [X, _, _, _, X, X, X]
         default: return FixedArrayFillWith(Unknown, 7)
     }
 }

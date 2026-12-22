@@ -247,7 +247,7 @@ export class Demux extends ParametrizedComponentBase<DemuxRepr> {
         this.doDrawXRayAndOutline(g, ctx, outline)
     }
 
-    protected override xrayScale(): number | undefined {
+    protected override xrayScale(): number {
         const useSmallScale = this.numFrom === 1 && this.numSel >= 2
         return useSmallScale ? 0.11 : 0.18
     }

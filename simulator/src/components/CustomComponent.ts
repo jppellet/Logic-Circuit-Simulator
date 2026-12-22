@@ -15,8 +15,10 @@ import { ArrayFillUsing, ArrayFillWith, InteractionResult, LogicValue, Orientati
 import { Component, ComponentBase, ComponentRepr, InjectedParams, NodeDesc, NodeGroupDesc, NodeInDesc, NodeOutDesc, NodeRec, defineComponent, groupHorizontal, groupVertical } from "./Component"
 import { DrawContext, DrawableParent, EditTools, GraphicsRendering, MenuData, MenuItems } from "./Drawable"
 import { Input, InputRepr } from "./Input"
+import { NodeIn } from "./Node"
 import { Output, OutputRepr } from "./Output"
 import { LinkManager, Wire } from "./Wire"
+import { XRay } from "./XRay"
 
 type CustomComponentNodeSpec = {
     isIn: boolean,
@@ -457,6 +459,7 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
 
     private _subcircuitInputs: Input[] = []
     private _subcircuitOutputs: Output[] = []
+    private _cachedXRayKey: string | undefined = undefined
 
     public constructor(parent: DrawableParent, customDef: CustomComponentDef, saved?: CustomComponentRepr) {
         super(parent, customDef.toStandardDef().from(parent), saved)
@@ -600,6 +603,55 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
         })
     }
 
+    protected override xrayScale() {
+        const { bounds: innerBounds, key: xrayKey } = this.getInnerCircuitBoundsAndKey()
+        if (this._cachedXRayKey !== xrayKey) {
+            this.invalidateXRay()
+            this._cachedXRayKey = xrayKey
+        }
+        const innerWidth = Math.max(1, innerBounds.right - innerBounds.left)
+        const innerHeight = Math.max(1, innerBounds.bottom - innerBounds.top)
+        const padding = 8
+        const scale = Math.min(
+            0.6,
+            Math.max(0.05, (this.unrotatedWidth - padding) / innerWidth),
+            Math.max(0.05, (this.unrotatedHeight - padding) / innerHeight),
+        )
+        // console.log(`xrayScale: innerWidth=${innerWidth}, innerHeight=${innerHeight}, unrotatedWidth=${this.unrotatedWidth}, unrotatedHeight=${this.unrotatedHeight}, scale=${scale}`)
+        return scale
+    }
+
+    protected override makeXRay(level: number, scale: number, link: boolean) {
+        this.syncSubcircuitInputsFromOuterInputs()
+        this.recalcMgr.recalcAndPropagateIfNeeded()
+
+        const { xray } = this.parent.editor.newXRay(this, level, scale)
+        const { outs } = this.makeXRayNodes(xray, link)
+        const liveComponents = [...this.components.all()]
+        const repr = Serialization.buildComponentsAndWireObject(liveComponents, this.testSuites.suites, undefined)
+        const error = Serialization.loadCircuit(xray, repr, "none", {
+            immediateWirePropagation: true,
+            skipMigration: true,
+        })
+        if (error !== undefined) {
+            console.error("Failed to create xray for custom component:", error)
+            return undefined
+        }
+
+        const outputMirrorNodes = flattenXRayNodes<NodeIn>(Object.values(outs))
+        this.rewireXRayBoundaryComponents(xray, outputMirrorNodes)
+
+        const xrayComponents = [...xray.components.all()].filter(comp => !this.isXRayBoundaryComponent(comp))
+        const { bounds } = this.getInnerCircuitBoundsAndKey(xrayComponents)
+        const centerX = (bounds.left + bounds.right) / 2
+        const centerY = (bounds.top + bounds.bottom) / 2
+        for (const comp of xrayComponents) {
+            comp.setPosition(comp.posX - centerX, comp.posY - centerY, false)
+        }
+        xray.recalcMgr.recalcAndPropagateIfNeeded()
+        return xray
+    }
+
     protected override makeComponentSpecificContextMenuItems(): MenuItems {
         const s = S.Components.Custom.contextMenu
 
@@ -680,6 +732,95 @@ export class CustomComponent extends ComponentBase<CustomComponentRepr, LogicVal
         return InteractionResult.SimpleChange
     }
 
+    private rewireXRayBoundaryComponents(xray: XRay, outputMirrorNodes: NodeIn[]) {
+        let inputBitOffset = 0
+        for (const inputComp of this._subcircuitInputs) {
+            const clonedInput = xray.components.get(inputComp.ref ?? "") as Input | undefined
+            if (clonedInput === undefined) {
+                inputBitOffset += inputComp.numBits
+                continue
+            }
+            for (let i = 0; i < inputComp.numBits; i++) {
+                const mirrorNode = this.inputs._all[inputBitOffset + i].xrayInsideNode
+                if (mirrorNode === undefined) {
+                    continue
+                }
+                for (const wire of [...clonedInput.outputs.Out[i].outgoingWires]) {
+                    wire.setStartNode(mirrorNode)
+                }
+            }
+            xray.components.tryDelete(clonedInput)
+            inputBitOffset += inputComp.numBits
+        }
+
+        let outputBitOffset = 0
+        for (const outputComp of this._subcircuitOutputs) {
+            const clonedOutput = xray.components.get(outputComp.ref ?? "") as Output | undefined
+            if (clonedOutput === undefined) {
+                outputBitOffset += outputComp.numBits
+                continue
+            }
+            for (let i = 0; i < outputComp.numBits; i++) {
+                const wire = clonedOutput.inputs.In[i].incomingWire
+                const mirrorNode = outputMirrorNodes[outputBitOffset + i]
+                if (wire !== null && mirrorNode !== undefined) {
+                    wire.setEndNode(mirrorNode)
+                }
+            }
+            xray.components.tryDelete(clonedOutput)
+            outputBitOffset += outputComp.numBits
+        }
+    }
+
+    private isXRayBoundaryComponent(comp: Component) {
+        return comp instanceof Output || comp instanceof Input && !comp.isConstant
+    }
+
+    private getInnerCircuitBoundsAndKey(components: readonly Component[] = [...this.components.all()].filter(comp => !this.isXRayBoundaryComponent(comp))) {
+        let left = Infinity
+        let top = Infinity
+        let right = -Infinity
+        let bottom = -Infinity
+        const keyParts: string[] = []
+
+        for (const comp of components) {
+            const halfWidth = comp.width / 2
+            const halfHeight = comp.height / 2
+            left = Math.min(left, comp.posX - halfWidth)
+            top = Math.min(top, comp.posY - halfHeight)
+            right = Math.max(right, comp.posX + halfWidth)
+            bottom = Math.max(bottom, comp.posY + halfHeight)
+            keyParts.push(`${comp.ref ?? "?"}:${comp.posX}:${comp.posY}:${comp.orient}:${comp.constructor.name}`)
+        }
+
+        if (left === Infinity) {
+            left = top = -10
+            right = bottom = 10
+        }
+
+        return {
+            bounds: { left, top, right, bottom },
+            key: `${keyParts.join("|")}#${this.linkMgr.wires.length}`,
+        }
+    }
+
+}
+
+function flattenXRayNodes<T>(items: unknown[]): T[] {
+    const flat: T[] = []
+    const visit = (item: unknown) => {
+        if (isArray(item)) {
+            for (const elem of item) {
+                visit(elem)
+            }
+        } else {
+            flat.push(item as T)
+        }
+    }
+    for (const item of items) {
+        visit(item)
+    }
+    return flat
 }
 
 
