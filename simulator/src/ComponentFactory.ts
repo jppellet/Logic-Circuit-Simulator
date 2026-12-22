@@ -666,7 +666,8 @@ export class ComponentFactory {
         const newDef = new CustomComponentDef({
             id: def.customId,
             caption: def.caption,
-            width: def.userGridHeight, height: def.userGridHeight,
+            width: def.userGridWidth,
+            height: def.userGridHeight,
             hideCaption: def.hideCaption,
             hideLabels: def.hideLabels,
             circuit: { components: circuit.components, wires: circuit.wires },

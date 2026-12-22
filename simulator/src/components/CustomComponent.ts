@@ -235,8 +235,8 @@ export class CustomComponentDef {
         return {
             id: this.customId,
             caption: this._caption,
-            width: this.userGridWidth === undefined ? undefined : this.userGridWidth,
-            height: this.userGridHeight === undefined ? undefined : this.userGridHeight,
+            width: this.userGridWidth,
+            height: this.userGridHeight,
             hideCaption: this.hideCaption === CustomComponentDefDefaults.hideCaption ? undefined : this.hideCaption,
             hideLabels: this.hideLabels === CustomComponentDefDefaults.hideLabels ? undefined : this.hideLabels,
             circuit: this.circuit,

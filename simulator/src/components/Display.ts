@@ -191,8 +191,7 @@ export class Display extends ParametrizedComponentBase<DisplayRepr> {
                     fillTextVAlign(g, TextVAlign.middle, v.binaryString, this.posX, this.posY + (isVertical ? -width / 2 + 7 : -height / 2 + 8))
                 }
 
-                const maxSize = this.numBits === 4 && this._radix === 8 ? 16 : 18
-                g.font = `bold ${fontSizeFillingWidth(availableWidth, v.displayValue, maxSize, g)}px sans-serif`
+                g.font = `bold ${fontSizeFillingWidth(availableWidth, v.displayValue, 22, g)}px sans-serif`
                 fillTextVAlign(g, TextVAlign.middle, v.displayValue, this.posX, this.posY + (isVertical ? 6 : 0))
             },
         })

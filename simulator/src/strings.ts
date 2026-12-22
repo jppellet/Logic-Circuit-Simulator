@@ -9,7 +9,7 @@ type ComponentStrings = string | [string, string]
 export class Template<TPlaceholders extends string[]> {
     public constructor(public readonly templateString: string) { }
     public expand(values: { [K in TPlaceholders[number]]: unknown }) {
-        return this.templateString.replace(/\$(s?)\{(\w+)(\?(\w*)(:(\w*))?)?\}/g, (match, s, key, plurDecl, plural, singDecl, singular) => {
+        return this.templateString.replace(/\$(s?)\{(\w+)(\?(.*?)(:(.*?))?)?\}/g, (match, s, key, plurDecl, plural, singDecl, singular) => {
             const value = (values as any)[key] as unknown | undefined
             if (s === "s") {
                 return S.plural(value === undefined ? 0 : Number(value), plural, singular)
