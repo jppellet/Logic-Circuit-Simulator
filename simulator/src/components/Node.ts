@@ -77,6 +77,10 @@ export abstract class NodeBase<N extends Node> extends DrawableWithPosition {
         return this as unknown as Node
     }
 
+    public override canRotate() {
+        return false
+    }
+
     public updateLeadLength(leadLengthOverride?: number) {
         return this._leadLength = leadLengthOverride ?? this._leadLengthOverride ?? this.defaultLeadLength(Orientation.isVertical(this.orient))
     }

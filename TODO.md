@@ -2,10 +2,6 @@
 
 ## High priority
 
- * auto-set wire waypoints to show if they are on top of another wire coming from the same output node
- * Take undo snapshot after key events too
- * Adder orientation
- * More consistently set things dirty
  * Fix alt-drag with several components, currently in updateSelfPositionIfNeeded, make UIManager handle duplication
  * lorsque les pages s’affichent, il se peut que les icônes du haut soient affichées avec les textes, ce qui fait dépasser la fenêtre de Logic de la colonne. (https://mooc-forums.inria.fr/moocnsi/t/simulateur-de-systemes-logiques-en-ligne/6215/117)
 
@@ -13,7 +9,7 @@
 ## Medium priority
 
  * Assign colors to components
- * Handle multiple test suites
+ * Handle multiple test suites better
  * High-Z bus logic
  * Allow to swap RAM width/height (for Christophe Declercq)
  * Add tootips to components, e.g., describe what happens on the next state transition, etc.
@@ -22,6 +18,7 @@
 
 ## Low priority/Ideas
 
+ * Open multiple custom component editors at the same time
  * Add rich HTML annotations
  * Computation delay for components with inputs and outputs
  * Disable/hide input of component (e.g., to make exercise to prevent alu from knowing how to do a subtraction)
@@ -34,6 +31,8 @@
 
 ### DONE
  
+ * Adder orientation
+ * auto-set wire waypoints to show if they are on top of another wire coming from the same output node
  * Automatic branch point detection and display
  * X-ray mode for some components
  * Zoom and pan with touch event, trackpad, mousewheel, Space-drag

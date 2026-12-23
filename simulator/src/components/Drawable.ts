@@ -572,26 +572,23 @@ export abstract class DrawableWithPosition extends Drawable implements HasPositi
     }
 
     public override keyDown(e: KeyboardEvent): void {
-        if (this.canRotate()) {
-            if (e.key === "ArrowRight") {
-                this.doSetOrient("e")
-                return
-            } else if (e.key === "ArrowDown") {
-                this.doSetOrient("s")
-                return
-            } else if (e.key === "ArrowLeft") {
-                this.doSetOrient("w")
-                return
-            } else if (e.key === "ArrowUp") {
-                this.doSetOrient("n")
-                return
-            }
-        }
-        if (this.canLockPos()) {
-            if (e.key === "l") {
-                this.doSetLockPos(!this.lockPos)
-                return
-            }
+        if (e.key === "ArrowRight" && this.canRotate()) {
+            this.doSetOrient("e")
+            return
+        } else if (e.key === "ArrowDown" && this.canRotate()) {
+            this.doSetOrient("s")
+            return
+        } else if (e.key === "ArrowLeft" && this.canRotate()) {
+            this.doSetOrient("w")
+            return
+        } else if (e.key === "ArrowUp" && this.canRotate()) {
+            this.doSetOrient("n")
+            return
+        } else if (e.key === "l" && this.canLockPos()) {
+            const newLockPos = !this.lockPos
+            this.doSetLockPos(newLockPos)
+            this.parent.editor.showMessage(newLockPos ? S.Messages.PositionLocked : S.Messages.PositionUnlocked)
+            return
         }
         super.keyDown(e)
     }

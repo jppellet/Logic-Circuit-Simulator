@@ -286,6 +286,11 @@ const Strings_fr = {
         ComputingTestCases: "Génération des tests…",
         RunningTests: "Excécution des tests…",
 
+        ParamChanged: template("${bits} bit$s{bits}"),
+
+        PositionLocked: "Position verrouillée",
+        PositionUnlocked: "Position déverrouillée",
+
     },
     Components: {
         Generic: {
@@ -310,7 +315,7 @@ const Strings_fr = {
                 ClearAnchor: tuple("Supprimer l’ancrage (", ")"),
 
                 Orientation: "Orientation",
-                ChangeOrientationDesc: "Changez l’orientation avec Commande + double-clic sur le composant",
+                ChangeOrientationDesc: "Changez l’orientation avec les flèches du clavier en pointant sur le composant",
                 LockPosition: "Verrouiller la position",
                 ShowAsUnknown: "Afficher comme inconnu",
 
@@ -1214,6 +1219,11 @@ const Strings_en: Strings = {
         ComputingTestCases: "Generating test cases…",
         RunningTests: "Running test cases…",
 
+        ParamChanged: template("${bits} bit$s{bits}"),
+
+        PositionLocked: "Position locked",
+        PositionUnlocked: "Position unlocked",
+
     },
     Components: {
         Generic: {
@@ -1238,7 +1248,7 @@ const Strings_en: Strings = {
                 ClearAnchor: tuple("Remove Anchor (", ")"),
 
                 Orientation: "Orientation",
-                ChangeOrientationDesc: "Change the orientation with Command + double click on the component",
+                ChangeOrientationDesc: "Change the orientation with the arrow keys while the pointer is over the component",
                 LockPosition: "Lock Position",
                 ShowAsUnknown: "Show As Unknown",
 

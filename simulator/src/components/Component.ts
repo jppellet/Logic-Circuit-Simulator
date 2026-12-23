@@ -1776,7 +1776,7 @@ export abstract class ParametrizedComponentBase<
         const newComp = this.replaceWithNewParams({ [paramName]: newParamValue } as Partial<TParams>)
         if (newComp !== undefined) {
             this.parent.editor.eventMgr.setCurrentComponentUnderPointer(newComp)
-            this.parent.editor.showMessage(String(newParamValue), 1000)
+            this.parent.editor.showMessage(S.Messages.ParamChanged.expand({bits: String(newParamValue)}), 1000)
         }
     }
 
