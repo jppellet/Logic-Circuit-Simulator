@@ -55,15 +55,16 @@ export class EditorSelection {
     }
 
     public finishCurrentRect(editor: LogicEditor) {
+        const editorRoot = editor.editorRoot
         let rect
         if ((rect = this.currentlyDrawnRect) !== undefined) {
-            for (const comp of editor.components.all()) {
+            for (const comp of editorRoot.components.all()) {
                 if (comp.isInRect(rect)) {
                     this.toggle(comp)
                 }
             }
 
-            for (const wire of editor.linkMgr.wires) {
+            for (const wire of editorRoot.linkMgr.wires) {
                 for (const point of wire.waypoints) {
                     if (point.isInRect(rect)) {
                         this.toggle(point)
