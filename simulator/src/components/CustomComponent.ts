@@ -199,19 +199,19 @@ export class CustomComponentDef {
             components[spec.id] = spec.sourceRepr
             this.sideNodeInfo[spec.side].addNode(spec)
         }
-        // keep the two pairs of opposite sides linked
-        const pxPerStepV = Math.min(
-            this.sideNodeInfo.w.findPxPerStep(),
-            this.sideNodeInfo.e.findPxPerStep(),
-        )
-        this.sideNodeInfo.w.layout(pxPerStepV)
-        this.sideNodeInfo.e.layout(pxPerStepV)
-        const pxPerStepH = Math.min(
-            this.sideNodeInfo.n.findPxPerStep(),
-            this.sideNodeInfo.s.findPxPerStep(),
-        )
-        this.sideNodeInfo.n.layout(pxPerStepH)
-        this.sideNodeInfo.s.layout(pxPerStepH)
+        // don't keep the two pairs of opposite sides linked, but if we did,
+        // we'd do something like that:
+        // const pxPerStepV = Math.min(
+        //     this.sideNodeInfo.w.findPxPerStep(),
+        //     this.sideNodeInfo.e.findPxPerStep(),
+        // )
+        // this.sideNodeInfo.w.layout(pxPerStepV)
+        // this.sideNodeInfo.e.layout(pxPerStepV)
+        for (const side of Orientations) {
+            const sideNodeInfo = this.sideNodeInfo[side]
+            const pxPerStep = sideNodeInfo.findPxPerStep()
+            sideNodeInfo.layout(pxPerStep)
+        }
 
         this.numInputs = totalIn
         this.numOutputs = totalOut
